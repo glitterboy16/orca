@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow } from 'electron'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
+import { isHiddenHelperContents } from '../browser/hidden-helper-window'
 import { ElectronSecretStore } from '../host/electron-secret-store'
 import type { ArcanEstado, ArcanSesiones } from '../../shared/arcan/arcan-tipos'
 import { asegurarPerfil, borrarPerfil, leerSesiones } from './redes/arcan-redes'
@@ -18,9 +19,19 @@ type ArcanConfig = {
   ultimaBovedaId: string | null
   /** Company id → its browser profile on this computer. */
   perfiles: Record<string, string>
+  whatsapp: AjustesWhatsappGuardados
 }
 
-const CONFIG_VACIA: ArcanConfig = { turso: null, ultimaBovedaId: null, perfiles: {} }
+export type AjustesWhatsappGuardados = { activo: boolean; medios: boolean; notasVoz: boolean }
+
+const WHATSAPP_INICIAL: AjustesWhatsappGuardados = { activo: false, medios: true, notasVoz: false }
+
+const CONFIG_VACIA: ArcanConfig = {
+  turso: null,
+  ultimaBovedaId: null,
+  perfiles: {},
+  whatsapp: WHATSAPP_INICIAL
+}
 
 export function carpetaArcan(): string {
   return join(app.getPath('userData'), 'arcan')
@@ -40,7 +51,7 @@ function mensaje(error: unknown): string {
 
 export function emitirEvento(evento: ArcanEvento): void {
   for (const ventana of BrowserWindow.getAllWindows()) {
-    if (!ventana.isDestroyed()) {
+    if (!ventana.isDestroyed() && !isHiddenHelperContents(ventana.webContents)) {
       ventana.webContents.send(ARCAN_EVENT_CHANNEL, evento)
     }
   }
@@ -197,6 +208,14 @@ class ArcanServicio {
     )
   }
 
+  async ajustesWhatsapp(): Promise<AjustesWhatsappGuardados> {
+    return (await this.leerConfig()).whatsapp
+  }
+
+  async guardarAjustesWhatsapp(ajustes: AjustesWhatsappGuardados): Promise<void> {
+    await this.guardarConfig({ ...(await this.leerConfig()), whatsapp: ajustes })
+  }
+
   async desconectarTurso(): Promise<ArcanEstado> {
     const config = await this.leerConfig()
     await this.guardarConfig({ ...config, turso: null })
@@ -212,7 +231,10 @@ const ConfigGuardada = lazyZodSchema(() =>
   z.object({
     turso: z.object({ url: z.string(), tokenSellado: z.string() }).nullable().catch(null),
     ultimaBovedaId: z.string().nullable().catch(null),
-    perfiles: z.record(z.string(), z.string()).catch({})
+    perfiles: z.record(z.string(), z.string()).catch({}),
+    whatsapp: z
+      .object({ activo: z.boolean(), medios: z.boolean(), notasVoz: z.boolean() })
+      .catch(WHATSAPP_INICIAL)
   })
 )
 

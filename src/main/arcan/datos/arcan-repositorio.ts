@@ -267,6 +267,18 @@ export class ArcanRepositorio {
     }))
   }
 
+  async contactosDeEmpresas(): Promise<{ empresaId: string; bovedaId: string; duenoId: string }[]> {
+    const filas = await this.sql.consultar(
+      `SELECT c.empresa_id, e.boveda_id, c.dueno_id FROM empresa_contacto c
+        JOIN empresa e ON e.id = c.empresa_id`
+    )
+    return filas.map((f) => ({
+      empresaId: texto(f.empresa_id),
+      bovedaId: texto(f.boveda_id),
+      duenoId: texto(f.dueno_id)
+    }))
+  }
+
   async crearTarea(empresaId: string, textoTarea: string): Promise<Tarea> {
     const tarea: Tarea = {
       id: randomUUID(),

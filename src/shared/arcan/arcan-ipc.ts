@@ -10,6 +10,12 @@ import type {
   Tarea,
   TareaConEmpresa
 } from './arcan-tipos'
+import type {
+  Mensaje,
+  MensajesPagina,
+  WhatsappAjustes,
+  WhatsappEstado
+} from './arcan-whatsapp-tipos'
 
 export const ARCAN_INVOKE_CHANNEL = 'arcan:invoke'
 export const ARCAN_EVENT_CHANNEL = 'arcan:evento'
@@ -38,6 +44,19 @@ export type ArcanMetodos = {
   /** Creates the company's browser profile on first use. */
   'redes.perfil': { params: { empresaId: string }; result: { particion: string } }
   'redes.sesiones': { params: { empresaId: string }; result: ArcanSesiones }
+  'whatsapp.estado': { params: void; result: WhatsappEstado }
+  /** Starts the WhatsApp Web window; it stays on, hidden, while Arcan runs. */
+  'whatsapp.conectar': { params: void; result: WhatsappEstado }
+  'whatsapp.desconectar': { params: void; result: WhatsappEstado }
+  'whatsapp.ventana': { params: { visible: boolean }; result: WhatsappEstado }
+  'whatsapp.ajustes': { params: WhatsappAjustes; result: WhatsappEstado }
+  /** The contact's latest `limite` messages, oldest first. */
+  'whatsapp.mensajes': { params: { duenoId: string; limite: number }; result: MensajesPagina }
+  'whatsapp.archivos': { params: { duenoIds: string[] }; result: Mensaje[] }
+  /** Image bytes as a data URL, for photos saved from WhatsApp. */
+  'whatsapp.imagen': { params: { id: string }; result: string | null }
+  'whatsapp.abrirArchivo': { params: { id: string; enCarpeta: boolean }; result: void }
+  'whatsapp.marcarVisto': { params: { duenoIds: string[] }; result: void }
 }
 
 export type ArcanMetodo = keyof ArcanMetodos

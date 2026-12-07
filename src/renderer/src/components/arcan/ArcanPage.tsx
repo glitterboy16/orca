@@ -6,6 +6,7 @@ import { ArcanBoveda } from './ArcanBoveda'
 import { ArcanFormularioEmpresa } from './formulario/ArcanFormularioEmpresa'
 import { ArcanAjustes } from './ArcanAjustes'
 import { Boton } from './arcan-ui'
+import { ArcanAvisoWhatsapp } from './whatsapp/ArcanAvisoWhatsapp'
 
 export default function ArcanPage(): React.JSX.Element {
   const pantalla = useArcanNavegacion((s) => s.pantalla)
@@ -47,6 +48,7 @@ export default function ArcanPage(): React.JSX.Element {
 
   return (
     <div className="arcan-malla flex h-full min-h-0 w-full flex-col overflow-hidden text-foreground">
+      <ArcanAvisoWhatsapp />
       {pantalla.tipo === 'arranque' ? (
         errorArranque ? (
           <div className="m-auto flex max-w-md flex-col items-center gap-4 p-8 text-center">

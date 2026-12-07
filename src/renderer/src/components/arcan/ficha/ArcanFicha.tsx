@@ -2,9 +2,11 @@ import { useState } from 'react'
 import type { BovedaResumen, Empresa } from '../../../../../shared/arcan/arcan-tipos'
 import { grupoTipo, llamar, nombreEstado, useDatosArcan } from '../arcan-cliente'
 import { abrirEmpresa, useArcanNavegacion } from '../arcan-navegacion'
-import { Boton, Pastilla, TextoVacio, Vidrio } from '../arcan-ui'
+import { Boton, Pastilla, TextoVacio } from '../arcan-ui'
 import { ArcanFichaResumen } from './ArcanFichaResumen'
 import { ArcanNavegador, type PaginaNavegador } from './ArcanNavegador'
+import { ArcanArchivos } from '../whatsapp/ArcanArchivos'
+import { ArcanMensajes } from '../whatsapp/ArcanMensajes'
 
 const PESTANAS = ['Resumen', 'Mensajes', 'Archivos'] as const
 type Pestana = (typeof PESTANAS)[number]
@@ -125,19 +127,8 @@ export function ArcanFicha({
             }}
           />
         ) : null}
-        {pestana === 'Mensajes' ? (
-          <Vidrio titulo="Mensajes">
-            <TextoVacio>
-              Cuando conectes WhatsApp, aquí verás el historial guardado del chat de{' '}
-              {empresa.contactos[0]?.nombre ?? 'su dueño'}, aunque WhatsApp lo borre.
-            </TextoVacio>
-          </Vidrio>
-        ) : null}
-        {pestana === 'Archivos' ? (
-          <Vidrio titulo="Archivos">
-            <TextoVacio>Aquí saldrán las fotos y documentos que te mande por WhatsApp.</TextoVacio>
-          </Vidrio>
-        ) : null}
+        {pestana === 'Mensajes' ? <ArcanMensajes empresa={empresa} /> : null}
+        {pestana === 'Archivos' ? <ArcanArchivos empresa={empresa} /> : null}
       </div>
     </div>
   )

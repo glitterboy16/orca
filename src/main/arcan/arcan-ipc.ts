@@ -10,6 +10,12 @@ import {
 import { CONTACTO_ROLES, EMPRESA_ESTADOS, EMPRESA_TIPOS } from '../../shared/arcan/arcan-tipos'
 import type { IpcHandleRegistrar } from '../ipc/lazy-ipc-handle-group'
 import { arcanServicio, emitirEvento } from './arcan-servicio'
+import { arcanWhatsapp } from './whatsapp/arcan-whatsapp'
+import {
+  bovedasConNuevos,
+  filasConNuevos,
+  MANEJADORES_WHATSAPP
+} from './whatsapp/arcan-whatsapp-ipc'
 
 const Id = lazyZodSchema(() => z.string().min(1).max(100))
 const ConId = lazyZodSchema(() => z.object({ id: Id }))
@@ -79,15 +85,25 @@ const repo = () => arcanServicio.repositorio()
 const MANEJADORES: Manejadores = {
   'estado.obtener': () => arcanServicio.estado(),
   'estado.recordarBoveda': (p) => arcanServicio.recordarBoveda(Recordar.parse(p).bovedaId),
-  'bovedas.listar': async () => (await repo()).listarBovedas(),
+  'bovedas.listar': async () => {
+    const r = await repo()
+    return bovedasConNuevos(r, await r.listarBovedas())
+  },
   'bovedas.crear': async (p) => (await repo()).crearBoveda(Nombre.parse(p).nombre),
   'bovedas.renombrar': async (p) => {
     const { id, nombre } = Renombrar.parse(p)
     await (await repo()).renombrarBoveda(id, nombre)
   },
-  'empresas.listar': async (p) => (await repo()).listarEmpresas(ConBoveda.parse(p).bovedaId),
+  'empresas.listar': async (p) => {
+    const r = await repo()
+    return filasConNuevos(r, await r.listarEmpresas(ConBoveda.parse(p).bovedaId))
+  },
   'empresas.obtener': async (p) => (await repo()).obtenerEmpresa(ConId.parse(p).id),
-  'empresas.guardar': async (p) => (await repo()).guardarEmpresa(EmpresaEntrada.parse(p)),
+  'empresas.guardar': async (p) => {
+    const guardada = await (await repo()).guardarEmpresa(EmpresaEntrada.parse(p))
+    arcanWhatsapp.olvidarContactos()
+    return guardada
+  },
   'empresas.borrar': async (p) => {
     const { id } = ConId.parse(p)
     await (await repo()).borrarEmpresa(id)
@@ -111,7 +127,8 @@ const MANEJADORES: Manejadores = {
   },
   'ajustes.desconectarTurso': () => arcanServicio.desconectarTurso(),
   'redes.perfil': (p) => arcanServicio.perfilDeEmpresa(ConEmpresa.parse(p).empresaId),
-  'redes.sesiones': (p) => arcanServicio.sesionesDeEmpresa(ConEmpresa.parse(p).empresaId)
+  'redes.sesiones': (p) => arcanServicio.sesionesDeEmpresa(ConEmpresa.parse(p).empresaId),
+  ...MANEJADORES_WHATSAPP
 }
 
 const CAMBIAN_DATOS: ReadonlySet<ArcanMetodo> = new Set([
@@ -121,7 +138,8 @@ const CAMBIAN_DATOS: ReadonlySet<ArcanMetodo> = new Set([
   'empresas.borrar',
   'tareas.crear',
   'tareas.marcar',
-  'tareas.borrar'
+  'tareas.borrar',
+  'whatsapp.marcarVisto'
 ])
 
 function esMetodo(valor: unknown): valor is ArcanMetodo {

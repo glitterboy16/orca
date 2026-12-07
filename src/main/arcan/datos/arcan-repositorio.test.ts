@@ -1,40 +1,7 @@
-import { DatabaseSync, type SQLOutputValue } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
 import type { EmpresaEntrada } from '../../../shared/arcan/arcan-tipos'
 import { ArcanRepositorio } from './arcan-repositorio'
-import type { ArcanSql, SqlFila, SqlValor } from './arcan-sql'
-
-function valor(v: SQLOutputValue): SqlValor {
-  return typeof v === 'bigint' ? Number(v) : v instanceof Uint8Array ? null : v
-}
-
-function sqlEnMemoria(): ArcanSql {
-  const db = new DatabaseSync(':memory:')
-  const consultar = async (sql: string, args: readonly SqlValor[] = []): Promise<SqlFila[]> =>
-    db
-      .prepare(sql)
-      .all(...args)
-      .map((f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, valor(v)])))
-  return {
-    consultar,
-    ejecutar: async (sql, args) => {
-      await consultar(sql, args)
-    },
-    lote: async (sentencias) => {
-      db.exec('BEGIN')
-      try {
-        for (const s of sentencias) {
-          db.prepare(s.sql).run(...(s.args ?? []))
-        }
-        db.exec('COMMIT')
-      } catch (error) {
-        db.exec('ROLLBACK')
-        throw error
-      }
-    },
-    cerrar: async () => db.close()
-  }
-}
+import { sqlEnMemoria } from './arcan-sql.fake'
 
 function entrada(bovedaId: string, nombre: string, extra: Partial<EmpresaEntrada>): EmpresaEntrada {
   return {

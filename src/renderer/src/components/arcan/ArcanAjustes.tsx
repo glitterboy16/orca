@@ -3,7 +3,8 @@ import { toast } from 'sonner'
 import type { ArcanEstado } from '../../../../shared/arcan/arcan-tipos'
 import { llamar, mensajeDeError, useDatosArcan } from './arcan-cliente'
 import { useArcanNavegacion, type ArcanPantalla } from './arcan-navegacion'
-import { Boton, Campo, Entrada, Pastilla, TextoVacio, Vidrio, Volver } from './arcan-ui'
+import { Boton, Campo, Entrada, TextoVacio, Vidrio, Volver } from './arcan-ui'
+import { ArcanAjustesWhatsapp } from './whatsapp/ArcanAjustesWhatsapp'
 
 export function ArcanAjustes({ volverA }: { volverA: ArcanPantalla }): React.JSX.Element {
   const ir = useArcanNavegacion((s) => s.ir)
@@ -15,12 +16,7 @@ export function ArcanAjustes({ volverA }: { volverA: ArcanPantalla }): React.JSX
         <Volver onClick={() => ir(volverA)}>Volver</Volver>
         <h1 className="arcan-titulo text-[32px] leading-tight">Ajustes</h1>
 
-        <Vidrio titulo="WhatsApp" acciones={<Pastilla>Sin conectar</Pastilla>}>
-          <TextoVacio>
-            Arcan guardará aquí, solo para leer, los chats de los dueños que enlaces. Nunca envía
-            mensajes ni toca tus ajustes de WhatsApp.
-          </TextoVacio>
-        </Vidrio>
+        <ArcanAjustesWhatsapp />
 
         <Vidrio titulo="Datos">
           {error ? <TextoVacio>No he podido leer el estado: {error}</TextoVacio> : null}
