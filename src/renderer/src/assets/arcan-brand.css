@@ -1,0 +1,129 @@
+/* Arcan brand layer. Kept out of main.css so upstream merges stay conflict-free; selectors outrank main.css's. */
+
+@font-face {
+  font-family: 'Archivo';
+  src: url('./fonts/Archivo-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('./fonts/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme inline {
+  --font-display: 'Archivo', var(--app-font-family);
+  --color-arcan-vidrio: var(--arcan-vidrio);
+  --color-arcan-vidrio-alto: var(--arcan-vidrio-alto);
+  --color-arcan-brillo: var(--arcan-brillo);
+  --color-arcan-sombra: var(--arcan-sombra);
+  --color-arcan-acento: var(--arcan-acento);
+  --color-arcan-borde: var(--arcan-borde);
+  --color-arcan-borde-fuerte: var(--arcan-borde-fuerte);
+  --color-arcan-texto-2: var(--arcan-texto-2);
+  --color-arcan-texto-3: var(--arcan-texto-3);
+  --color-arcan-solido: var(--arcan-solido);
+  --color-arcan-solido-texto: var(--arcan-solido-texto);
+  --color-arcan-malla-1: var(--arcan-malla-1);
+  --color-arcan-malla-2: var(--arcan-malla-2);
+  --color-arcan-malla-3: var(--arcan-malla-3);
+}
+
+/* SVG mask luminance, not colour: white keeps the logotype, black cuts it out. */
+.arcan-mascara-visible {
+  fill: oklch(100% 0 0);
+}
+
+.arcan-mascara-oculta {
+  fill: oklch(0% 0 0);
+}
+
+html:root {
+  --font-mono:
+    'Geist Mono', 'SF Mono', SFMono-Regular, ui-monospace, 'Cascadia Code', Menlo, Consolas,
+    monospace;
+  --arcan-vidrio: oklch(100% 0 0 / 0.6);
+  --arcan-vidrio-alto: oklch(100% 0 0 / 0.78);
+  --arcan-brillo: oklch(100% 0 0 / 0.7);
+  --arcan-sombra: oklch(25% 0.04 300 / 0.14);
+  --arcan-acento: oklch(52% 0.2 300);
+  --arcan-borde: oklch(25% 0.03 300 / 0.12);
+  --arcan-borde-fuerte: oklch(25% 0.03 300 / 0.22);
+  --arcan-texto-2: oklch(42% 0.012 300);
+  --arcan-texto-3: oklch(52% 0.012 300);
+  --arcan-solido: oklch(55% 0.22 300);
+  --arcan-solido-texto: oklch(99% 0.004 300);
+  --arcan-malla-1: oklch(70% 0.16 300 / 0.22);
+  --arcan-malla-2: oklch(68% 0.14 285 / 0.16);
+  --arcan-malla-3: oklch(66% 0.12 268 / 0.14);
+}
+
+/* Portfolio palette (SPEC §7) mapped onto Orca's dark roles. */
+:root.dark {
+  --arcan-vidrio: oklch(98% 0.01 300 / 0.1);
+  --arcan-vidrio-alto: oklch(98% 0.01 300 / 0.15);
+  --arcan-brillo: oklch(98% 0.01 300 / 0.13);
+  --arcan-sombra: oklch(0% 0 0 / 0.55);
+  --arcan-acento: oklch(75% 0.17 300);
+  --arcan-borde: oklch(98% 0.01 300 / 0.11);
+  --arcan-borde-fuerte: oklch(98% 0.01 300 / 0.2);
+  --arcan-texto-2: oklch(75% 0.01 300);
+  --arcan-texto-3: oklch(60% 0.012 300);
+  --arcan-solido: oklch(55% 0.22 300);
+  --arcan-solido-texto: oklch(99% 0.004 300);
+  --arcan-malla-1: oklch(55% 0.24 300 / 0.3);
+  --arcan-malla-2: oklch(52% 0.22 285 / 0.24);
+  --arcan-malla-3: oklch(50% 0.19 268 / 0.22);
+
+  --background: oklch(14% 0.006 300);
+  --foreground: oklch(97% 0.004 300);
+  --editor-surface: oklch(17.5% 0.008 300);
+  --card: oklch(17.5% 0.008 300);
+  --card-foreground: oklch(97% 0.004 300);
+  --popover: oklch(17.5% 0.008 300);
+  --popover-foreground: oklch(97% 0.004 300);
+  --brand-mark: oklch(97% 0.004 300);
+  --brand-mark-foreground: oklch(14% 0.006 300);
+  --floating-surface: oklch(12% 0.008 300 / 0.74);
+  --dialog-surface: oklch(17.5% 0.008 300 / 0.96);
+  --floating-border-default: oklch(98% 0.01 300 / 0.15);
+  --menu-border-default: oklch(98% 0.01 300 / 0.1);
+  --menu-separator-default: oklch(98% 0.01 300 / 0.1);
+  --primary: oklch(55% 0.22 300);
+  --primary-foreground: oklch(99% 0.004 300);
+  --secondary: oklch(23% 0.012 300);
+  --secondary-foreground: oklch(97% 0.004 300);
+  --muted: oklch(23% 0.012 300);
+  --muted-foreground: oklch(75% 0.01 300);
+  --accent: oklch(28% 0.016 300);
+  --accent-foreground: oklch(97% 0.004 300);
+  --border: oklch(98% 0.01 300 / 0.09);
+  --input: oklch(98% 0.01 300 / 0.2);
+  --ring: oklch(75% 0.17 300);
+  --ai-action-accent: oklch(75% 0.17 300);
+  --unread: oklch(75% 0.17 300);
+  --worktree-sidebar: oklch(19% 0.01 300);
+  --worktree-sidebar-foreground: oklch(97% 0.004 300);
+  --worktree-sidebar-accent: oklch(25% 0.014 300);
+  --worktree-sidebar-accent-foreground: oklch(97% 0.004 300);
+  --worktree-sidebar-border: oklch(98% 0.01 300 / 0.08);
+  --worktree-sidebar-section-divider: oklch(98% 0.01 300 / 0.14);
+  --worktree-sidebar-ring: oklch(75% 0.17 300);
+  --sidebar: oklch(17.5% 0.008 300);
+  --sidebar-foreground: oklch(97% 0.004 300);
+  --sidebar-primary: oklch(55% 0.22 300);
+  --sidebar-primary-foreground: oklch(99% 0.004 300);
+  --sidebar-accent: oklch(23% 0.012 300);
+  --sidebar-accent-foreground: oklch(97% 0.004 300);
+  --sidebar-border: oklch(98% 0.01 300 / 0.08);
+  --sidebar-ring: oklch(60% 0.12 300);
+  --split-divider: oklch(55% 0.02 300);
+  --split-divider-hover: oklch(72% 0.03 300);
+  --tab-strip-divider: oklch(98% 0.01 300 / 0.16);
+}
