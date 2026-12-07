@@ -4,6 +4,7 @@ import { grupoTipo, llamar, nombreEstado, useDatosArcan } from '../arcan-cliente
 import { abrirEmpresa, useArcanNavegacion } from '../arcan-navegacion'
 import { Boton, Pastilla, TextoVacio, Vidrio } from '../arcan-ui'
 import { ArcanFichaResumen } from './ArcanFichaResumen'
+import { ArcanNavegador, type PaginaNavegador } from './ArcanNavegador'
 
 const PESTANAS = ['Resumen', 'Mensajes', 'Archivos'] as const
 type Pestana = (typeof PESTANAS)[number]
@@ -20,6 +21,16 @@ export function ArcanFicha({
     llamar('empresas.obtener', { id: empresaId })
   )
   const [pestana, setPestana] = useState<Pestana>('Resumen')
+  const [pagina, setPagina] = useState<PaginaNavegador | null>(null)
+  const [versionSesiones, setVersionSesiones] = useState(0)
+  // The profile is created on first use, so companies without links never get one.
+  const conEnlaces = Boolean(
+    empresa && (empresa.webUrl || empresa.tiktokUrl || empresa.facebookUrl || empresa.instagramUrl)
+  )
+  const { datos: perfil, error: errorPerfil } = useDatosArcan(
+    conEnlaces ? `perfil:${empresaId}` : null,
+    () => llamar('redes.perfil', { empresaId })
+  )
 
   if (error) {
     return (
@@ -30,6 +41,18 @@ export function ArcanFicha({
   }
   if (!empresa) {
     return <div className="px-10 py-8" />
+  }
+  if (pagina && perfil) {
+    return (
+      <ArcanNavegador
+        pagina={pagina}
+        particion={perfil.particion}
+        onCerrar={() => {
+          setPagina(null)
+          setVersionSesiones((v) => v + 1)
+        }}
+      />
+    )
   }
 
   return (
@@ -91,7 +114,17 @@ export function ArcanFicha({
       </div>
 
       <div role="tabpanel" aria-label={pestana}>
-        {pestana === 'Resumen' ? <ArcanFichaResumen empresa={empresa} /> : null}
+        {pestana === 'Resumen' ? (
+          <ArcanFichaResumen
+            empresa={empresa}
+            navegador={{
+              particion: perfil?.particion,
+              error: errorPerfil,
+              version: versionSesiones,
+              abrir: setPagina
+            }}
+          />
+        ) : null}
         {pestana === 'Mensajes' ? (
           <Vidrio titulo="Mensajes">
             <TextoVacio>

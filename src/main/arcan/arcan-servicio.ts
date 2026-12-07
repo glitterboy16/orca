@@ -5,7 +5,8 @@ import { app, BrowserWindow } from 'electron'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { ElectronSecretStore } from '../host/electron-secret-store'
-import type { ArcanEstado } from '../../shared/arcan/arcan-tipos'
+import type { ArcanEstado, ArcanSesiones } from '../../shared/arcan/arcan-tipos'
+import { asegurarPerfil, borrarPerfil, leerSesiones } from './redes/arcan-redes'
 import { ARCAN_EVENT_CHANNEL, type ArcanEvento } from '../../shared/arcan/arcan-ipc'
 import { SqliteLocal } from './datos/arcan-db-worker-client'
 import { ArcanRepositorio } from './datos/arcan-repositorio'
@@ -15,9 +16,11 @@ type ArcanConfig = {
   /** The token is sealed with the OS keychain (safeStorage), base64. */
   turso: { url: string; tokenSellado: string } | null
   ultimaBovedaId: string | null
+  /** Company id → its browser profile on this computer. */
+  perfiles: Record<string, string>
 }
 
-const CONFIG_VACIA: ArcanConfig = { turso: null, ultimaBovedaId: null }
+const CONFIG_VACIA: ArcanConfig = { turso: null, ultimaBovedaId: null, perfiles: {} }
 
 export function carpetaArcan(): string {
   return join(app.getPath('userData'), 'arcan')
@@ -48,6 +51,7 @@ class ArcanServicio {
   private repo: ArcanRepositorio | null = null
   private preparando: Promise<ArcanRepositorio> | null = null
   private errorTurso: string | null = null
+  private perfilesEnCurso = new Map<string, Promise<{ particion: string }>>()
 
   private async leerConfig(): Promise<ArcanConfig> {
     if (this.config) {
@@ -147,6 +151,52 @@ class ArcanServicio {
     return this.estado()
   }
 
+  perfilDeEmpresa(empresaId: string): Promise<{ particion: string }> {
+    // Two screens asking at once must not create two profiles.
+    let enCurso = this.perfilesEnCurso.get(empresaId)
+    if (!enCurso) {
+      enCurso = this.crearPerfil(empresaId).finally(() => this.perfilesEnCurso.delete(empresaId))
+      this.perfilesEnCurso.set(empresaId, enCurso)
+    }
+    return enCurso
+  }
+
+  private async crearPerfil(empresaId: string): Promise<{ particion: string }> {
+    const empresa = await (await this.repositorio()).obtenerEmpresa(empresaId)
+    if (!empresa) {
+      throw new Error('Esa empresa ya no existe.')
+    }
+    const config = await this.leerConfig()
+    const perfil = await asegurarPerfil(config.perfiles[empresaId] ?? null, empresa.nombre)
+    if (config.perfiles[empresaId] !== perfil.perfilId) {
+      const actual = await this.leerConfig()
+      await this.guardarConfig({
+        ...actual,
+        perfiles: { ...actual.perfiles, [empresaId]: perfil.perfilId }
+      })
+    }
+    return { particion: perfil.particion }
+  }
+
+  async sesionesDeEmpresa(empresaId: string): Promise<ArcanSesiones> {
+    const config = await this.leerConfig()
+    return leerSesiones(config.perfiles[empresaId] ?? null)
+  }
+
+  /** A deleted company takes its browser profile, and the sessions in it, with it. */
+  async olvidarPerfil(empresaId: string): Promise<void> {
+    const config = await this.leerConfig()
+    const perfilId = config.perfiles[empresaId]
+    if (!perfilId) {
+      return
+    }
+    const { [empresaId]: _borrado, ...resto } = config.perfiles
+    await this.guardarConfig({ ...config, perfiles: resto })
+    await borrarPerfil(perfilId).catch((error: unknown) =>
+      console.warn('[arcan] browser profile cleanup failed:', error)
+    )
+  }
+
   async desconectarTurso(): Promise<ArcanEstado> {
     const config = await this.leerConfig()
     await this.guardarConfig({ ...config, turso: null })
@@ -161,7 +211,8 @@ class ArcanServicio {
 const ConfigGuardada = lazyZodSchema(() =>
   z.object({
     turso: z.object({ url: z.string(), tokenSellado: z.string() }).nullable().catch(null),
-    ultimaBovedaId: z.string().nullable().catch(null)
+    ultimaBovedaId: z.string().nullable().catch(null),
+    perfiles: z.record(z.string(), z.string()).catch({})
   })
 )
 

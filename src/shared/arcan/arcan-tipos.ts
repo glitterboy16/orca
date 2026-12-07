@@ -6,6 +6,10 @@ export type EmpresaEstado = (typeof EMPRESA_ESTADOS)[number]
 
 export const CONTACTO_ROLES = ['dueno', 'encargado'] as const
 export type ContactoRol = (typeof CONTACTO_ROLES)[number]
+export const ARCAN_REDES = ['instagram', 'facebook', 'tiktok'] as const
+export type ArcanRed = (typeof ARCAN_REDES)[number]
+/** Whether the company's browser profile holds a signed-in session for each network. */
+export type ArcanSesiones = Record<ArcanRed, boolean>
 
 export type Boveda = {
   id: string

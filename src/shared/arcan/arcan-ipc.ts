@@ -1,5 +1,6 @@
 import type {
   ArcanEstado,
+  ArcanSesiones,
   Boveda,
   BovedaResumen,
   Dueno,
@@ -34,6 +35,9 @@ export type ArcanMetodos = {
     result: ArcanEstado
   }
   'ajustes.desconectarTurso': { params: void; result: ArcanEstado }
+  /** Creates the company's browser profile on first use. */
+  'redes.perfil': { params: { empresaId: string }; result: { particion: string } }
+  'redes.sesiones': { params: { empresaId: string }; result: ArcanSesiones }
 }
 
 export type ArcanMetodo = keyof ArcanMetodos

@@ -14,6 +14,7 @@ import { arcanServicio, emitirEvento } from './arcan-servicio'
 const Id = lazyZodSchema(() => z.string().min(1).max(100))
 const ConId = lazyZodSchema(() => z.object({ id: Id }))
 const ConBoveda = lazyZodSchema(() => z.object({ bovedaId: Id }))
+const ConEmpresa = lazyZodSchema(() => z.object({ empresaId: Id }))
 const Nombre = lazyZodSchema(() => z.object({ nombre: z.string().trim().min(1).max(200) }))
 const Renombrar = lazyZodSchema(() =>
   z.object({ id: Id, nombre: z.string().trim().min(1).max(200) })
@@ -87,7 +88,11 @@ const MANEJADORES: Manejadores = {
   'empresas.listar': async (p) => (await repo()).listarEmpresas(ConBoveda.parse(p).bovedaId),
   'empresas.obtener': async (p) => (await repo()).obtenerEmpresa(ConId.parse(p).id),
   'empresas.guardar': async (p) => (await repo()).guardarEmpresa(EmpresaEntrada.parse(p)),
-  'empresas.borrar': async (p) => (await repo()).borrarEmpresa(ConId.parse(p).id),
+  'empresas.borrar': async (p) => {
+    const { id } = ConId.parse(p)
+    await (await repo()).borrarEmpresa(id)
+    await arcanServicio.olvidarPerfil(id)
+  },
   'duenos.listar': async () => (await repo()).listarDuenos(),
   'tareas.crear': async (p) => {
     const { empresaId, texto } = NuevaTarea.parse(p)
@@ -104,7 +109,9 @@ const MANEJADORES: Manejadores = {
     const { url, token, copiarLocales } = ConectarTurso.parse(p)
     return arcanServicio.conectarTurso(url, token, copiarLocales)
   },
-  'ajustes.desconectarTurso': () => arcanServicio.desconectarTurso()
+  'ajustes.desconectarTurso': () => arcanServicio.desconectarTurso(),
+  'redes.perfil': (p) => arcanServicio.perfilDeEmpresa(ConEmpresa.parse(p).empresaId),
+  'redes.sesiones': (p) => arcanServicio.sesionesDeEmpresa(ConEmpresa.parse(p).empresaId)
 }
 
 const CAMBIAN_DATOS: ReadonlySet<ArcanMetodo> = new Set([

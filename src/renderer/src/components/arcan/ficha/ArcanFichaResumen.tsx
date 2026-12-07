@@ -3,6 +3,16 @@ import { nombreTipo, telefonoDeJid } from '../arcan-cliente'
 import { TextoVacio, Vidrio } from '../arcan-ui'
 import { ArcanTareas } from '../ArcanTareas'
 import { ArcanProyectos } from './ArcanProyectos'
+import type { PaginaNavegador } from './ArcanNavegador'
+import { ArcanRedes, ArcanWeb } from './ArcanWebRedes'
+
+export type NavegadorFicha = {
+  particion: string | undefined
+  error: string | null
+  /** Bumped when the browser closes, so a fresh sign-in shows straight away. */
+  version: number
+  abrir: (pagina: PaginaNavegador) => void
+}
 
 function Dato({
   nombre,
@@ -19,7 +29,13 @@ function Dato({
   )
 }
 
-export function ArcanFichaResumen({ empresa }: { empresa: Empresa }): React.JSX.Element {
+export function ArcanFichaResumen({
+  empresa,
+  navegador
+}: {
+  empresa: Empresa
+  navegador: NavegadorFicha
+}): React.JSX.Element {
   const [principal, ...otros] = empresa.contactos
   return (
     <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
@@ -54,6 +70,18 @@ export function ArcanFichaResumen({ empresa }: { empresa: Empresa }): React.JSX.
         <Vidrio titulo="Proyectos">
           <ArcanProyectos empresa={empresa} />
         </Vidrio>
+        {navegador.error ? (
+          <TextoVacio>
+            No he podido preparar el navegador de esta empresa: {navegador.error}
+          </TextoVacio>
+        ) : null}
+        <ArcanWeb empresa={empresa} particion={navegador.particion} onAbrir={navegador.abrir} />
+        <ArcanRedes
+          empresa={empresa}
+          particion={navegador.particion}
+          version={navegador.version}
+          onAbrir={navegador.abrir}
+        />
       </div>
       <div className="flex min-w-0 flex-col gap-5">
         <Vidrio titulo="Resumen de WhatsApp">
