@@ -56,7 +56,7 @@ export function carpetaArchivos(): string {
   return join(carpetaArcan(), 'archivos')
 }
 
-function limpio(texto: string, maximo: number): string {
+export function limpio(texto: string, maximo: number): string {
   return texto
     .replace(/[^\p{L}\p{N}._ -]+/gu, '')
     .trim()
@@ -98,9 +98,12 @@ export function dentroDeArchivos(ruta: string): boolean {
   return relativa !== '' && !relativa.startsWith('..') && !isAbsolute(relativa)
 }
 
-export async function imagenComoDataUrl(ruta: string): Promise<string | null> {
+export async function imagenComoDataUrl(
+  ruta: string,
+  permitida: (ruta: string) => boolean = dentroDeArchivos
+): Promise<string | null> {
   const tipo = TIPOS_IMAGEN[extname(ruta).toLowerCase()]
-  if (!tipo || !dentroDeArchivos(ruta)) {
+  if (!tipo || !permitida(ruta)) {
     return null
   }
   const info = await stat(ruta).catch(() => null)

@@ -5,6 +5,7 @@ import type { ArcanMetodo } from '../../../../../shared/arcan/arcan-ipc'
 import type { WhatsappAjustes } from '../../../../../shared/arcan/arcan-whatsapp-tipos'
 import { llamar, mensajeDeError, telefonoDeJid } from '../arcan-cliente'
 import { Boton, Pastilla, TextoVacio, Vidrio } from '../arcan-ui'
+import { ArcanSincronizarWhatsapp } from './ArcanSincronizar'
 import {
   fechaCorta,
   haceTiempo,
@@ -79,6 +80,7 @@ export function ArcanAjustesWhatsapp(): React.JSX.Element {
         <>
           <Conexion estado={estado} />
           <div className="flex flex-wrap items-center gap-2">
+            <ArcanSincronizarWhatsapp />
             <Boton
               variante="secundario"
               disabled={ocupado}
@@ -233,10 +235,7 @@ function Contactos({ estado }: { estado: EstadoWhatsappLeido }): React.JSX.Eleme
         {estado.contactos.map((c) => (
           <li key={c.duenoId} className="flex items-center justify-between gap-3 py-2 text-sm">
             <span>
-              {c.nombre}{' '}
-              <span className="text-arcan-texto-3">
-                {telefonoDeJid(`${c.telefono}@s.whatsapp.net`)}
-              </span>
+              {c.nombre} <span className="text-arcan-texto-3">{telefonoDeJid(c.jid)}</span>
             </span>
             {estado.conexion === 'conectado' ? (
               <span className={c.chatEncontrado ? 'text-arcan-acento' : 'text-arcan-texto-3'}>

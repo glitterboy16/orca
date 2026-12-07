@@ -5,7 +5,35 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import type { MensajeTipo } from '../../../shared/arcan/arcan-whatsapp-tipos'
 
-const LEER = `async (telefonos) => {
+/** Page helpers shared by every script: ids, phone numbers behind LIDs and contact names. */
+export const AYUDAS_PAGINA = `
+  const serial = (w) => (w ? (w._serialized ?? w.$1 ?? null) : null)
+  let apiContactos = null
+  try {
+    apiContactos = window.require('WAWebApiContact')
+  } catch {}
+  const telefonoDe = (wid) => {
+    if (!wid) return null
+    if (wid.server === 'c.us' || wid.server === 's.whatsapp.net') return String(wid.user)
+    if (wid.server === 'lid' && apiContactos && typeof apiContactos.getPhoneNumber === 'function') {
+      try {
+        const pn = apiContactos.getPhoneNumber(wid)
+        return pn ? String(pn.user) : null
+      } catch {
+        return null
+      }
+    }
+    return null
+  }
+  const claveDe = (wid) => (wid && wid.server === 'g.us' ? serial(wid) : telefonoDe(wid))
+  const nombreDe = (wid) => {
+    const c = wid ? window.require('WAWebCollections').Contact.get(serial(wid)) : null
+    const nombre = c ? c.name || c.pushname || c.formattedName : null
+    return nombre ? String(nombre).slice(0, 200) : telefonoDe(wid)
+  }
+`
+
+const LEER = `async (claves, desdes) => {
   const conLateral = Boolean(document.querySelector('#side, #pane-side'))
   const nodoQr = document.querySelector('div[data-ref]')
   if (!conLateral) {
@@ -23,37 +51,24 @@ const LEER = `async (telefonos) => {
   } catch (error) {
     return { estado: 'error', error: 'WhatsApp Web ha cambiado: ' + String(error).slice(0, 300) }
   }
-  let api = null
-  try {
-    api = window.require('WAWebApiContact')
-  } catch {}
-  const serial = (w) => (w ? (w._serialized ?? w.$1 ?? null) : null)
-  const telefonoDe = (wid) => {
-    if (!wid) return null
-    if (wid.server === 'c.us' || wid.server === 's.whatsapp.net') return String(wid.user)
-    if (wid.server === 'lid' && api && typeof api.getPhoneNumber === 'function') {
-      try {
-        const pn = api.getPhoneNumber(wid)
-        return pn ? String(pn.user) : null
-      } catch {
-        return null
-      }
-    }
-    return null
-  }
-  const buscados = new Set(telefonos)
+  ${AYUDAS_PAGINA}
+  const buscadas = new Set(claves)
   const chats = []
   for (const chat of colecciones.Chat.getModelsArray()) {
-    const telefono = telefonoDe(chat.id)
-    if (!telefono || !buscados.has(telefono)) continue
+    const clave = claveDe(chat.id)
+    if (!clave || !buscadas.has(clave)) continue
+    const grupo = chat.id.server === 'g.us'
+    const desde = (desdes[clave] || 0) / 1000
     const mensajes = []
     for (const m of chat.msgs.getModelsArray()) {
       const id = serial(m.id)
-      if (!id || !m.id) continue
+      const t = Number(m.t) || 0
+      if (!id || !m.id || t < desde) continue
       mensajes.push({
         id,
         deMi: Boolean(m.id.fromMe),
-        t: Number(m.t) || 0,
+        autor: grupo && !m.id.fromMe ? nombreDe(m.author) : null,
+        t,
         tipo: String(m.type || ''),
         texto: m.type === 'chat' ? (m.body ?? null) : (m.caption ?? null),
         nombreArchivo: m.filename ?? null,
@@ -61,7 +76,7 @@ const LEER = `async (telefonos) => {
         unaVez: Boolean(m.isViewOnce)
       })
     }
-    chats.push({ telefono, mensajes })
+    chats.push({ clave, mensajes })
   }
   return { estado: 'conectado', chats }
 }`
@@ -88,8 +103,12 @@ const DESCARGAR = `async (id, maximo) => {
   return { ok: true, base64: btoa(binario), mime: m.mimetype || blob.type || null, nombre: m.filename || null }
 }`
 
-export function guionLectura(telefonos: readonly string[]): string {
-  return `(${LEER})(${JSON.stringify(telefonos)})`
+/** `desdes` holds, per chat, the oldest message time worth re-reading; absent means everything. */
+export function guionLectura(
+  claves: readonly string[],
+  desdes: Readonly<Record<string, number>>
+): string {
+  return `(${LEER})(${JSON.stringify(claves)}, ${JSON.stringify(desdes)})`
 }
 
 export function guionDescarga(id: string, maximo: number): string {
@@ -100,6 +119,7 @@ const MensajePagina = lazyZodSchema(() =>
   z.object({
     id: z.string().min(1).max(300),
     deMi: z.boolean(),
+    autor: z.string().max(200).nullable().catch(null),
     t: z.number(),
     tipo: z.string().max(60),
     texto: z
@@ -122,7 +142,7 @@ export const LecturaPagina = lazyZodSchema(() =>
       estado: z.literal('conectado'),
       chats: z
         .array(
-          z.object({ telefono: z.string().max(30), mensajes: z.array(MensajePagina).max(5000) })
+          z.object({ clave: z.string().max(100), mensajes: z.array(MensajePagina).max(20_000) })
         )
         .max(500)
     })

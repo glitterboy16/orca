@@ -84,7 +84,7 @@ export function ArcanInicio(): React.JSX.Element {
                   autoFocus
                   value={nombre}
                   maxLength={200}
-                  placeholder="Cooperativa LZ"
+                  placeholder="Nombre de la bóveda"
                   onChange={(e) => setNombre(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Escape') {

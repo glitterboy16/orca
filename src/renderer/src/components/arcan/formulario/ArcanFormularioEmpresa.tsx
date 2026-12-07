@@ -18,10 +18,10 @@ import {
 type PantallaFormulario = Extract<ArcanPantalla, { tipo: 'formulario' }>
 
 const REDES = [
-  { campo: 'webUrl', etiqueta: 'Web', ejemplo: 'elbocadito.es' },
-  { campo: 'instagramUrl', etiqueta: 'Instagram', ejemplo: 'instagram.com/elbocadito' },
-  { campo: 'tiktokUrl', etiqueta: 'TikTok', ejemplo: 'tiktok.com/@elbocadito' },
-  { campo: 'facebookUrl', etiqueta: 'Facebook', ejemplo: 'facebook.com/elbocadito' }
+  { campo: 'webUrl', etiqueta: 'Web', ejemplo: 'Dirección de la web' },
+  { campo: 'instagramUrl', etiqueta: 'Instagram', ejemplo: 'Enlace al perfil de Instagram' },
+  { campo: 'tiktokUrl', etiqueta: 'TikTok', ejemplo: 'Enlace al perfil de TikTok' },
+  { campo: 'facebookUrl', etiqueta: 'Facebook', ejemplo: 'Enlace a la página de Facebook' }
 ] as const
 
 export function ArcanFormularioEmpresa({
@@ -129,7 +129,7 @@ export function ArcanFormularioEmpresa({
                 autoFocus={!empresaId}
                 required
                 maxLength={200}
-                placeholder="El Bocadito"
+                placeholder="Nombre del local"
                 value={borrador.nombre}
                 onChange={(e) => poner('nombre', e.target.value)}
               />
@@ -185,7 +185,7 @@ export function ArcanFormularioEmpresa({
               <Entrada
                 id="arcan-empresa-alias"
                 maxLength={4000}
-                placeholder="el bar de abajo, el Boca"
+                placeholder="Otros nombres, separados por comas"
                 value={borrador.alias}
                 onChange={(e) => poner('alias', e.target.value)}
               />

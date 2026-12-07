@@ -110,6 +110,9 @@ export function telefonoDeJid(jid: string | null): string {
   if (!jid) {
     return ''
   }
+  if (jid.endsWith('@g.us')) {
+    return 'Grupo'
+  }
   const numero = jid.split('@')[0] ?? ''
   return /^\d+$/.test(numero) ? `+${numero}` : jid
 }

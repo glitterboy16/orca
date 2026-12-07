@@ -1,10 +1,7 @@
-import { useState } from 'react'
-import { LoaderCircle } from 'lucide-react'
-import { toast } from 'sonner'
 import type { Contacto, Empresa } from '../../../../../shared/arcan/arcan-tipos'
 import type { ResumenDueno } from '../../../../../shared/arcan/arcan-whatsapp-tipos'
-import { llamar, mensajeDeError, useDatosArcan } from '../arcan-cliente'
-import { Boton, TextoVacio, Vidrio } from '../arcan-ui'
+import { llamar, useDatosArcan } from '../arcan-cliente'
+import { TextoVacio, Vidrio } from '../arcan-ui'
 import { fechaCorta } from './arcan-whatsapp-cliente'
 import { contactosConWhatsapp } from './ArcanMensajes'
 
@@ -63,17 +60,6 @@ function ResumenContacto({
   resumen: ResumenDueno | undefined
   conNombre: boolean
 }): React.JSX.Element {
-  const [ocupado, setOcupado] = useState(false)
-  const actualizar = async (): Promise<void> => {
-    setOcupado(true)
-    try {
-      await llamar('resumenes.actualizar', { duenoId: contacto.duenoId })
-    } catch (e) {
-      toast.error(`No se ha actualizado el resumen: ${mensajeDeError(e)}`)
-    }
-    setOcupado(false)
-  }
-
   const hecho = Boolean(resumen && resumen.generadoTs !== null)
   const pendientes = resumen?.sinResumir ?? 0
   const otras = empresa.otrasDelDueno.length > 0 && contacto.rol === 'dueno'
@@ -100,30 +86,22 @@ function ResumenContacto({
       ) : (
         <TextoVacio>
           {pendientes > 0
-            ? `Aún no hay resumen del chat con ${contacto.nombre}. Pulsa "Actualizar resumen" y Claude Code lo reparte entre ${otras ? 'sus empresas' : 'esta empresa'} y lo general.`
+            ? `Aún no hay resumen del chat con ${contacto.nombre}. Pulsa "Actualizar mensajes" arriba y Claude Code lo reparte entre ${otras ? 'sus empresas' : 'esta empresa'} y lo general.`
             : `Aún no hay mensajes guardados de ${contacto.nombre} que resumir.`}
         </TextoVacio>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-arcan-borde pt-3">
-        <span className="text-xs text-arcan-texto-3">
-          {ocupado
-            ? 'Claude Code está leyendo el chat…'
-            : [
-                resumen?.hastaTs ? `Hasta el ${fechaCorta(resumen.hastaTs)}` : null,
-                pendientes > 0
-                  ? `${pendientes} ${pendientes === 1 ? 'mensaje' : 'mensajes'} sin resumir`
-                  : hecho
-                    ? 'Al día'
-                    : null
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-        </span>
-        <Boton disabled={ocupado || pendientes === 0} onClick={() => void actualizar()}>
-          {ocupado ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
-          Actualizar resumen
-        </Boton>
-      </div>
+      <p className="border-t border-arcan-borde pt-3 text-xs text-arcan-texto-3">
+        {[
+          resumen?.hastaTs ? `Hasta el ${fechaCorta(resumen.hastaTs)}` : null,
+          pendientes > 0
+            ? `${pendientes} ${pendientes === 1 ? 'mensaje' : 'mensajes'} sin resumir`
+            : hecho
+              ? 'Al día'
+              : null
+        ]
+          .filter(Boolean)
+          .join(' · ') || 'Sin mensajes todavía'}
+      </p>
     </div>
   )
 }

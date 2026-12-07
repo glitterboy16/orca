@@ -29,10 +29,16 @@ export type WhatsappAjustes = {
 export type WhatsappContacto = {
   duenoId: string
   nombre: string
-  telefono: string
-  /** Whether WhatsApp Web has a chat with this number loaded. */
+  /** `34600111222@s.whatsapp.net` for a person, `…@g.us` for a group. */
+  jid: string
+  /** Whether WhatsApp Web has this chat loaded. */
   chatEncontrado: boolean
 }
+
+/** One of Angel's chats, to link a company to it. */
+export type WhatsappChat = { jid: string; nombre: string; grupo: boolean; ultimoTs: number | null }
+
+export type WhatsappSincronizado = { nuevos: number; sinChat: string[] }
 
 export type WhatsappEstado = {
   conexion: WhatsappConexion
@@ -45,6 +51,8 @@ export type WhatsappEstado = {
   ultimaCapturaTs: number | null
   contactos: WhatsappContacto[]
   ajustes: WhatsappAjustes
+  /** Progress while older history is being brought in, in chats. */
+  sincronizando: { hechos: number; total: number } | null
 }
 
 /** Claude's summary of one contact's chat: a part per company, plus what fits none of them. */

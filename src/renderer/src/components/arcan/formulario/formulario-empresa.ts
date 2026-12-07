@@ -12,6 +12,10 @@ export type ContactoBorrador = {
   clave: string
   duenoId: string | null
   nombre: string
+  /** The chat picked from WhatsApp; it wins over a typed number. */
+  jid: string | null
+  /** Name the chat has in Angel's WhatsApp, only while editing. */
+  nombreChat: string | null
   telefono: string
   rol: ContactoRol
 }
@@ -45,6 +49,8 @@ export const contactoVacio = (rol: ContactoRol): ContactoBorrador => ({
   clave: nuevaClave(),
   duenoId: null,
   nombre: '',
+  jid: null,
+  nombreChat: null,
   telefono: '',
   rol
 })
@@ -84,7 +90,9 @@ export function borradorDe(empresa: Empresa): Borrador {
             clave: nuevaClave(),
             duenoId: c.duenoId,
             nombre: c.nombre,
-            telefono: telefonoDeJid(c.whatsappJid),
+            jid: c.whatsappJid,
+            nombreChat: null,
+            telefono: c.whatsappJid?.endsWith('@g.us') ? '' : telefonoDeJid(c.whatsappJid),
             rol: c.rol
           }))
         : [contactoVacio('dueno')],
@@ -119,16 +127,16 @@ export function validarBorrador(
   for (const c of borrador.contactos) {
     const nombre = c.nombre.trim()
     const telefono = c.telefono.trim()
-    if (!nombre && !telefono && !c.duenoId) {
+    if (!nombre && !telefono && !c.jid && !c.duenoId) {
       continue
     }
     if (!nombre) {
       return { error: 'Cada contacto necesita un nombre.' }
     }
-    const jid = telefono ? jidDeTelefono(telefono) : null
-    if (telefono && !jid) {
+    const jid = c.jid ?? (telefono ? jidDeTelefono(telefono) : null)
+    if (!c.jid && telefono && !jid) {
       return {
-        error: `El número de WhatsApp de ${nombre} no parece válido. Ponlo con prefijo, como +34 600 111 222.`
+        error: `El número de WhatsApp de ${nombre} no parece válido. Ponlo con el prefijo del país delante.`
       }
     }
     contactos.push({ duenoId: c.duenoId, nombre, whatsappJid: jid, rol: c.rol })

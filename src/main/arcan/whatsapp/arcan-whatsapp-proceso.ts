@@ -1,5 +1,6 @@
 import type { WhatsappAjustes, WhatsappContacto } from '../../../shared/arcan/arcan-whatsapp-tipos'
 import { guardarArchivo } from './arcan-whatsapp-archivos'
+import { claveDeJid } from './arcan-whatsapp-chats'
 import type { MensajeCapturado, WhatsappDb } from './arcan-whatsapp-db'
 import {
   DescargaPagina,
@@ -27,11 +28,11 @@ export function procesarChats(
   chats: ChatsLeidos,
   contactos: readonly WhatsappContacto[]
 ): { capturados: MensajeCapturado[]; candidatos: Map<string, Candidato> } {
-  const porTelefono = new Map(contactos.map((c) => [c.telefono, c]))
+  const porClave = new Map(contactos.map((c) => [claveDeJid(c.jid), c]))
   const capturados: MensajeCapturado[] = []
   const candidatos = new Map<string, Candidato>()
   for (const chat of chats) {
-    const contacto = porTelefono.get(chat.telefono)
+    const contacto = porClave.get(chat.clave)
     if (!contacto) {
       continue
     }
@@ -43,10 +44,10 @@ export function procesarChats(
       const ts = Math.round(m.t * 1000)
       capturados.push({
         id: m.id,
-        chatJid: `${chat.telefono}@s.whatsapp.net`,
+        chatJid: contacto.jid,
         duenoId: contacto.duenoId,
         deMi: m.deMi,
-        autor: m.deMi ? null : contacto.nombre,
+        autor: m.deMi ? null : (m.autor ?? contacto.nombre),
         ...contenido,
         ts
       })

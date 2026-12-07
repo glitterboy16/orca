@@ -8,6 +8,7 @@ import { Boton, Entrada, Pastilla, TextoVacio, Vidrio } from './arcan-ui'
 import { ArcanTareas } from './ArcanTareas'
 import { NOMBRE_CONEXION, useEstadoWhatsapp } from './whatsapp/arcan-whatsapp-cliente'
 import { ArcanNuevosBoveda } from './whatsapp/ArcanNuevosBoveda'
+import { ArcanSincronizarWhatsapp } from './whatsapp/ArcanSincronizar'
 
 export function ArcanResumenBoveda({
   boveda,
@@ -86,25 +87,28 @@ export function ArcanResumenBoveda({
             Resumen de la bóveda: lo último que te han escrito y lo que tienes pendiente.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() =>
-            ir({
-              tipo: 'ajustes',
-              volverA: {
-                tipo: 'boveda',
-                bovedaId: boveda.id,
-                empresaId: null,
-                recienEntrada: false
-              }
-            })
-          }
-          className="rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <Pastilla activa={conexion === 'conectado'}>
-            WhatsApp: {NOMBRE_CONEXION[conexion].toLowerCase()}
-          </Pastilla>
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <ArcanSincronizarWhatsapp />
+          <button
+            type="button"
+            onClick={() =>
+              ir({
+                tipo: 'ajustes',
+                volverA: {
+                  tipo: 'boveda',
+                  bovedaId: boveda.id,
+                  empresaId: null,
+                  recienEntrada: false
+                }
+              })
+            }
+            className="rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <Pastilla activa={conexion === 'conectado'}>
+              WhatsApp: {NOMBRE_CONEXION[conexion].toLowerCase()}
+            </Pastilla>
+          </button>
+        </div>
       </header>
 
       {empresas.length === 0 ? (

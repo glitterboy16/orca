@@ -10,6 +10,8 @@ import {
 import { CONTACTO_ROLES, EMPRESA_ESTADOS, EMPRESA_TIPOS } from '../../shared/arcan/arcan-tipos'
 import type { IpcHandleRegistrar } from '../ipc/lazy-ipc-handle-group'
 import { arcanServicio, emitirEvento } from './arcan-servicio'
+import { MANEJADORES_BIBLIOTECA } from './biblioteca/arcan-biblioteca-ipc'
+import { olvidarEmpresaBiblioteca } from './biblioteca/arcan-biblioteca'
 import { arcanWhatsapp } from './whatsapp/arcan-whatsapp'
 import {
   bovedasConNuevos,
@@ -112,6 +114,7 @@ const MANEJADORES: Manejadores = {
     const { id } = ConId.parse(p)
     await (await repo()).borrarEmpresa(id)
     await arcanServicio.olvidarPerfil(id)
+    await olvidarEmpresaBiblioteca(id)
   },
   'duenos.listar': async () => (await repo()).listarDuenos(),
   'tareas.crear': async (p) => {
@@ -133,6 +136,7 @@ const MANEJADORES: Manejadores = {
   'redes.perfil': (p) => arcanServicio.perfilDeEmpresa(ConEmpresa.parse(p).empresaId),
   'redes.sesiones': (p) => arcanServicio.sesionesDeEmpresa(ConEmpresa.parse(p).empresaId),
   ...MANEJADORES_WHATSAPP,
+  ...MANEJADORES_BIBLIOTECA,
   'resumenes.obtener': async (p) =>
     (await resumenes()).obtenerResumenes(ConDuenos.parse(p).duenoIds),
   'resumenes.actualizar': async (p) =>
@@ -148,7 +152,11 @@ const CAMBIAN_DATOS: ReadonlySet<ArcanMetodo> = new Set([
   'tareas.marcar',
   'tareas.borrar',
   'whatsapp.marcarVisto',
-  'resumenes.actualizar'
+  'whatsapp.sincronizar',
+  'resumenes.actualizar',
+  'biblioteca.guardar',
+  'biblioteca.borrar',
+  'biblioteca.anadirArchivos'
 ])
 
 function esMetodo(valor: unknown): valor is ArcanMetodo {

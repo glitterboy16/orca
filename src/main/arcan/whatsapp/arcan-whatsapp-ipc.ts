@@ -19,6 +19,7 @@ const Id = lazyZodSchema(() => z.string().min(1).max(300))
 const ConId = lazyZodSchema(() => z.object({ id: Id }))
 const ConDuenos = lazyZodSchema(() => z.object({ duenoIds: z.array(Id).max(200) }))
 const ConBoveda = lazyZodSchema(() => z.object({ bovedaId: Id }))
+const Sincronizar = lazyZodSchema(() => z.object({ duenoIds: z.array(Id).max(200).nullable() }))
 const Visible = lazyZodSchema(() => z.object({ visible: z.boolean() }))
 const Ajustes = lazyZodSchema(() => z.object({ medios: z.boolean(), notasVoz: z.boolean() }))
 const PedirMensajes = lazyZodSchema(() =>
@@ -96,7 +97,9 @@ export const MANEJADORES_WHATSAPP: ManejadoresWhatsapp = {
   },
   'whatsapp.marcarVisto': async (p) =>
     (await db()).marcarVisto(ConDuenos.parse(p).duenoIds, Date.now()),
-  'whatsapp.nuevosBoveda': (p) => nuevosDeBoveda(ConBoveda.parse(p).bovedaId)
+  'whatsapp.nuevosBoveda': (p) => nuevosDeBoveda(ConBoveda.parse(p).bovedaId),
+  'whatsapp.chats': () => arcanWhatsapp.chats(),
+  'whatsapp.sincronizar': (p) => arcanWhatsapp.sincronizar(Sincronizar.parse(p).duenoIds)
 }
 
 /** Companies with unseen messages from any of their contacts, keyed to their vault. */

@@ -33,16 +33,32 @@ describe('Claude summary trust boundary', () => {
           'e-otra': 'x',
           'e-boca-2': ''
         },
-        general: '  - Pregunta por el precio total  '
+        general: '  - Pregunta por el precio total  ',
+        biblioteca: [
+          {
+            empresa: 'e-cope',
+            apartado: 'credencial',
+            titulo: 'Instagram',
+            valor: 'lacope',
+            contrasena: 'x1'
+          },
+          { empresa: 'e-desconocida', apartado: 'dato', titulo: 'Horario', valor: 'De 9 a 17' },
+          { empresa: 'e-cope', apartado: 'virus', titulo: 'rm -rf' },
+          { empresa: 'e-boca', apartado: 'contacto', titulo: '' }
+        ]
       }),
       '```'
     ].join('\n')
-    const { porEmpresa, general } = leerRespuesta(salida, EMPRESAS)
+    const { porEmpresa, general, biblioteca } = leerRespuesta(salida, EMPRESAS)
     expect([...porEmpresa]).toEqual([
       ['e-cope', '- Quiere la carta nueva'],
       ['e-boca', '- Cierra el lunes']
     ])
     expect(general).toBe('- Pregunta por el precio total')
+    expect(biblioteca.map((b) => [b.empresaId, b.apartado, b.titulo, b.secreto])).toEqual([
+      ['e-cope', 'credencial', 'Instagram', 'x1'],
+      [null, 'dato', 'Horario', null]
+    ])
     expect(() => leerRespuesta('No puedo hacerlo.', EMPRESAS)).toThrow(/no ha devuelto/)
     expect(() => leerRespuesta('{"empresas": [1, 2', EMPRESAS)).toThrow(/no ha devuelto/)
   })
@@ -64,7 +80,7 @@ describe('Claude summary trust boundary', () => {
       empresas: EMPRESAS,
       anterior: { porEmpresa: {}, general: null },
       mensajes: [mensaje],
-      omitidos: 0
+      conocidos: []
     })
     expect(prompt.match(/<\/mensajes>/g)).toHaveLength(1)
     expect(prompt.trimEnd().endsWith('</mensajes>')).toBe(true)

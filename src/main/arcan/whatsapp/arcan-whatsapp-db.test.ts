@@ -8,7 +8,7 @@ import { procesarChats } from './arcan-whatsapp-proceso'
 const NACHO: WhatsappContacto = {
   duenoId: 'dueno-nacho',
   nombre: 'Nacho',
-  telefono: '34600111222',
+  jid: '34600111222@s.whatsapp.net',
   chatEncontrado: true
 }
 
@@ -16,6 +16,7 @@ function msg(id: string, t: number, extra: Partial<MensajePagina> = {}): Mensaje
   return {
     id,
     deMi: false,
+    autor: null,
     t,
     tipo: 'chat',
     texto: `texto ${id}`,
@@ -29,8 +30,8 @@ function msg(id: string, t: number, extra: Partial<MensajePagina> = {}): Mensaje
 function pasada(mensajes: MensajePagina[], otros: MensajePagina[] = []) {
   return procesarChats(
     [
-      { telefono: NACHO.telefono, mensajes },
-      { telefono: '34999000111', mensajes: otros }
+      { clave: '34600111222', mensajes },
+      { clave: '34999000111', mensajes: otros }
     ],
     [NACHO]
   )

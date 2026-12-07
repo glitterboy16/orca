@@ -8,7 +8,13 @@ import { abrirArchivo, contactosConWhatsapp, ImagenMensaje } from './ArcanMensaj
 const ENLACE =
   'text-xs text-arcan-acento underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
 
-export function ArcanArchivos({ empresa }: { empresa: Empresa }): React.JSX.Element {
+export function ArcanArchivos({
+  empresa,
+  titulo = 'Archivos'
+}: {
+  empresa: Empresa
+  titulo?: string
+}): React.JSX.Element {
   const duenoIds = contactosConWhatsapp(empresa).map((c) => c.duenoId)
   const { datos, error } = useDatosArcan(
     duenoIds.length > 0 ? `archivos:${duenoIds.join(',')}` : null,
@@ -18,7 +24,7 @@ export function ArcanArchivos({ empresa }: { empresa: Empresa }): React.JSX.Elem
   const otros = (datos ?? []).filter((m) => !(m.tipo === 'imagen' && m.archivo))
 
   return (
-    <Vidrio titulo="Archivos">
+    <Vidrio titulo={titulo}>
       {duenoIds.length === 0 ? (
         <TextoVacio>
           Esta empresa no tiene ningún contacto con WhatsApp. Añádelo en Editar para guardar lo que

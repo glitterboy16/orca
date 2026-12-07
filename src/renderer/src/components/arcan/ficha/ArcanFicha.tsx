@@ -5,10 +5,11 @@ import { abrirEmpresa, useArcanNavegacion } from '../arcan-navegacion'
 import { Boton, Pastilla, TextoVacio } from '../arcan-ui'
 import { ArcanFichaResumen } from './ArcanFichaResumen'
 import { ArcanNavegador, type PaginaNavegador } from './ArcanNavegador'
-import { ArcanArchivos } from '../whatsapp/ArcanArchivos'
+import { ArcanBiblioteca } from '../biblioteca/ArcanBiblioteca'
 import { ArcanMensajes } from '../whatsapp/ArcanMensajes'
+import { ArcanActualizarEmpresa } from '../whatsapp/ArcanSincronizar'
 
-const PESTANAS = ['Resumen', 'Mensajes', 'Archivos'] as const
+const PESTANAS = ['Resumen', 'Mensajes', 'Biblioteca'] as const
 type Pestana = (typeof PESTANAS)[number]
 
 export function ArcanFicha({
@@ -76,10 +77,11 @@ export function ArcanFicha({
             <h1 className="arcan-titulo text-[32px] leading-tight">{empresa.nombre}</h1>
             <LineaDueno empresa={empresa} />
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Pastilla activa={empresa.estado === 'publicado'}>
               {nombreEstado(empresa.estado)}
             </Pastilla>
+            <ArcanActualizarEmpresa empresa={empresa} />
             <Boton
               onClick={() =>
                 ir({
@@ -128,7 +130,7 @@ export function ArcanFicha({
           />
         ) : null}
         {pestana === 'Mensajes' ? <ArcanMensajes empresa={empresa} /> : null}
-        {pestana === 'Archivos' ? <ArcanArchivos empresa={empresa} /> : null}
+        {pestana === 'Biblioteca' ? <ArcanBiblioteca empresa={empresa} /> : null}
       </div>
     </div>
   )

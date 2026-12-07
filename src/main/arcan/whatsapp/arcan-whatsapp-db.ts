@@ -227,7 +227,7 @@ export class WhatsappDb {
     ])
   }
 
-  /** The newest `limite` messages after `desde`, oldest first, and how many there are in all. */
+  /** The oldest `limite` messages after `desde`, and how many there are in all. */
   async mensajesDesde(
     duenoId: string,
     desde: number,
@@ -238,11 +238,11 @@ export class WhatsappDb {
       [duenoId, desde]
     )
     const filas = await this.sql.consultar(
-      'SELECT * FROM mensaje WHERE dueno_id = ? AND ts > ? ORDER BY ts DESC LIMIT ?',
+      'SELECT * FROM mensaje WHERE dueno_id = ? AND ts > ? ORDER BY ts ASC LIMIT ?',
       [duenoId, desde, limite]
     )
     return {
-      mensajes: filas.map((f) => sinRuta(aMensaje(f))).toReversed(),
+      mensajes: filas.map((f) => sinRuta(aMensaje(f))),
       total: cuenta ? numero(cuenta.n) : 0
     }
   }

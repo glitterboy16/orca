@@ -16,8 +16,11 @@ import type {
   NuevosEmpresa,
   ResumenDueno,
   WhatsappAjustes,
-  WhatsappEstado
+  WhatsappChat,
+  WhatsappEstado,
+  WhatsappSincronizado
 } from './arcan-whatsapp-tipos'
+import type { ElementoBiblioteca, ElementoEntrada } from './arcan-biblioteca-tipos'
 
 export const ARCAN_INVOKE_CHANNEL = 'arcan:invoke'
 export const ARCAN_EVENT_CHANNEL = 'arcan:evento'
@@ -60,7 +63,23 @@ export type ArcanMetodos = {
   'whatsapp.abrirArchivo': { params: { id: string; enCarpeta: boolean }; result: void }
   'whatsapp.marcarVisto': { params: { duenoIds: string[] }; result: void }
   'whatsapp.nuevosBoveda': { params: { bovedaId: string }; result: NuevosEmpresa[] }
+  'whatsapp.chats': { params: void; result: WhatsappChat[] }
+  /** Brings older history for these contacts' chats, or for every linked chat when null. */
+  'whatsapp.sincronizar': { params: { duenoIds: string[] | null }; result: WhatsappSincronizado }
   'resumenes.obtener': { params: { duenoIds: string[] }; result: ResumenDueno[] }
+  'biblioteca.listar': { params: { empresaId: string }; result: ElementoBiblioteca[] }
+  'biblioteca.guardar': { params: ElementoEntrada; result: { id: string } }
+  'biblioteca.borrar': { params: { id: string; empresaId: string }; result: void }
+  /** The credential's password, decrypted on demand. */
+  'biblioteca.revelar': { params: { id: string; empresaId: string }; result: string }
+  'biblioteca.copiar': { params: { id: string; empresaId: string }; result: void }
+  /** Opens a file picker; returns how many files were added. */
+  'biblioteca.anadirArchivos': { params: { empresaId: string }; result: number }
+  'biblioteca.abrir': {
+    params: { id: string; empresaId: string; enCarpeta: boolean }
+    result: void
+  }
+  'biblioteca.imagen': { params: { id: string; empresaId: string }; result: string | null }
   /** Runs `claude -p` over the contact's messages since the last summary. */
   'resumenes.actualizar': { params: { duenoId: string }; result: ResumenDueno }
 }

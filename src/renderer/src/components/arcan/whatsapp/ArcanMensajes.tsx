@@ -78,6 +78,9 @@ function Burbuja({ mensaje }: { mensaje: Mensaje }): React.JSX.Element {
           : 'flex max-w-[75%] flex-col gap-1.5 self-start rounded-[14px] rounded-bl-[4px] bg-arcan-vidrio-alto px-3.5 py-2'
       }
     >
+      {mensaje.chatJid.endsWith('@g.us') && !mensaje.deMi && mensaje.autor ? (
+        <span className="text-xs font-medium text-arcan-acento">{mensaje.autor}</span>
+      ) : null}
       {conFoto ? <ImagenMensaje id={mensaje.id} /> : null}
       {!conFoto && !descripcion ? <Adjunto mensaje={mensaje} /> : null}
       {mensaje.texto ? (
