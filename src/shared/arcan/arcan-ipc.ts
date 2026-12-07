@@ -13,6 +13,8 @@ import type {
 import type {
   Mensaje,
   MensajesPagina,
+  NuevosEmpresa,
+  ResumenDueno,
   WhatsappAjustes,
   WhatsappEstado
 } from './arcan-whatsapp-tipos'
@@ -57,6 +59,10 @@ export type ArcanMetodos = {
   'whatsapp.imagen': { params: { id: string }; result: string | null }
   'whatsapp.abrirArchivo': { params: { id: string; enCarpeta: boolean }; result: void }
   'whatsapp.marcarVisto': { params: { duenoIds: string[] }; result: void }
+  'whatsapp.nuevosBoveda': { params: { bovedaId: string }; result: NuevosEmpresa[] }
+  'resumenes.obtener': { params: { duenoIds: string[] }; result: ResumenDueno[] }
+  /** Runs `claude -p` over the contact's messages since the last summary. */
+  'resumenes.actualizar': { params: { duenoId: string }; result: ResumenDueno }
 }
 
 export type ArcanMetodo = keyof ArcanMetodos

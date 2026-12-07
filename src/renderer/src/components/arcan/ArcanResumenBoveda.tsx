@@ -7,6 +7,7 @@ import { abrirEmpresa, useArcanNavegacion } from './arcan-navegacion'
 import { Boton, Entrada, Pastilla, TextoVacio, Vidrio } from './arcan-ui'
 import { ArcanTareas } from './ArcanTareas'
 import { NOMBRE_CONEXION, useEstadoWhatsapp } from './whatsapp/arcan-whatsapp-cliente'
+import { ArcanNuevosBoveda } from './whatsapp/ArcanNuevosBoveda'
 
 export function ArcanResumenBoveda({
   boveda,
@@ -23,7 +24,6 @@ export function ArcanResumenBoveda({
   const [nombre, setNombre] = useState(boveda.nombre)
   const { estado: whatsapp } = useEstadoWhatsapp()
   const conexion = whatsapp?.conexion ?? 'apagado'
-  const conNuevos = empresas.filter((e) => e.mensajesNuevos)
 
   const renombrar = async (): Promise<void> => {
     if (!nombre.trim() || nombre.trim() === boveda.nombre) {
@@ -124,35 +124,7 @@ export function ArcanResumenBoveda({
         </Vidrio>
       ) : (
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-          <Vidrio titulo="Mensajes nuevos">
-            {conNuevos.length > 0 ? (
-              <ul className="flex flex-col divide-y divide-arcan-borde">
-                {conNuevos.map((e) => (
-                  <li key={e.id}>
-                    <button
-                      type="button"
-                      onClick={() => abrirEmpresa(boveda.id, e.id)}
-                      className="flex w-full items-center justify-between gap-3 py-2.5 text-left text-sm hover:text-arcan-acento"
-                    >
-                      <span>
-                        {e.nombre}
-                        {e.duenoNombre ? (
-                          <span className="text-arcan-texto-3"> · {e.duenoNombre}</span>
-                        ) : null}
-                      </span>
-                      <span className="size-2 shrink-0 rounded-full bg-arcan-acento" aria-hidden />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <TextoVacio>
-                {conexion === 'apagado'
-                  ? 'Cuando conectes WhatsApp en Ajustes, aquí saldrán las empresas con mensajes que aún no has visto.'
-                  : 'No hay mensajes sin ver.'}
-              </TextoVacio>
-            )}
-          </Vidrio>
+          <ArcanNuevosBoveda boveda={boveda} empresas={empresas} conexion={conexion} />
           <Vidrio titulo="Pendiente">
             <ArcanTareas
               tareas={tareas ?? []}

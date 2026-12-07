@@ -84,4 +84,32 @@ describe('WhatsApp capture storage', () => {
     expect(pagina.mensajes.map((m) => m.id)).toEqual(['foto', 'unavez'])
     expect(pagina.hayMas).toBe(true)
   })
+
+  it('replaces a summary whole and counts only messages after it', async () => {
+    const db = new WhatsappDb(sqlEnMemoria())
+    await db.preparar()
+    await db.guardar(pasada([msg('a', 100), msg('b', 200), msg('c', 300)]).capturados, 1_000)
+    expect((await db.sinResumir([NACHO.duenoId])).get(NACHO.duenoId)).toBe(3)
+
+    await db.guardarResumen(
+      NACHO.duenoId,
+      new Map([
+        ['e-1', 'uno'],
+        ['e-2', 'dos']
+      ]),
+      '',
+      200_000,
+      5
+    )
+    await db.guardarResumen(NACHO.duenoId, new Map([['e-1', 'uno bis']]), 'general', 200_000, 6)
+    const filas = await db.resumenes([NACHO.duenoId])
+    expect(filas.map((f) => [f.empresaId, f.texto, f.hastaTs])).toEqual([
+      ['e-1', 'uno bis', 200_000],
+      [null, 'general', 200_000]
+    ])
+    expect((await db.sinResumir([NACHO.duenoId])).get(NACHO.duenoId)).toBe(1)
+    expect((await db.mensajesDesde(NACHO.duenoId, 200_000, 10)).mensajes.map((m) => m.id)).toEqual([
+      'c'
+    ])
+  })
 })

@@ -27,6 +27,15 @@ export type MensajeCapturado = Omit<Mensaje, 'archivo'>
 
 export type MensajeGuardado = Mensaje & { archivoRuta: string | null }
 
+/** One stored summary part; `empresaId` null is the owner's general part. */
+export type ResumenFila = {
+  duenoId: string
+  empresaId: string | null
+  texto: string
+  hastaTs: number
+  generadoTs: number
+}
+
 function tipoDe(valor: SqlValor): MensajeTipo {
   return MENSAJE_TIPOS.find((t) => t === valor) ?? 'otro'
 }
@@ -166,6 +175,91 @@ export class WhatsappDb {
         args: [id, hasta]
       }))
     )
+  }
+
+  /** The newest message from each contact, for contacts known to have unseen ones. */
+  async ultimosRecibidos(duenoIds: readonly string[]): Promise<Mensaje[]> {
+    if (duenoIds.length === 0) {
+      return []
+    }
+    const filas = await this.sql.consultar(
+      `SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY dueno_id ORDER BY ts DESC) AS n
+        FROM mensaje WHERE de_mi = 0 AND dueno_id IN (${marcas(duenoIds.length)})) WHERE n = 1`,
+      duenoIds
+    )
+    return filas.map((f) => sinRuta(aMensaje(f)))
+  }
+
+  async resumenes(duenoIds: readonly string[]): Promise<ResumenFila[]> {
+    if (duenoIds.length === 0) {
+      return []
+    }
+    const filas = await this.sql.consultar(
+      `SELECT * FROM resumen WHERE dueno_id IN (${marcas(duenoIds.length)})`,
+      duenoIds
+    )
+    return filas.map((f) => ({
+      duenoId: texto(f.dueno_id),
+      empresaId: textoONulo(f.empresa_id),
+      texto: texto(f.texto),
+      hastaTs: numero(f.hasta_ts),
+      generadoTs: numero(f.generado_ts)
+    }))
+  }
+
+  /** Replaces the contact's summary; the general row is always written so `hasta_ts` sticks. */
+  async guardarResumen(
+    duenoId: string,
+    porEmpresa: ReadonlyMap<string, string>,
+    general: string,
+    hasta: number,
+    ahora: number
+  ): Promise<void> {
+    const insertar = (empresaId: string | null, textoResumen: string): SqlSentencia => ({
+      sql: `INSERT INTO resumen (dueno_id, empresa_id, texto, hasta_ts, generado_ts)
+        VALUES (?, ?, ?, ?, ?)`,
+      args: [duenoId, empresaId, textoResumen, hasta, ahora]
+    })
+    await this.sql.lote([
+      { sql: 'DELETE FROM resumen WHERE dueno_id = ?', args: [duenoId] },
+      ...[...porEmpresa].map(([empresaId, t]) => insertar(empresaId, t)),
+      insertar(null, general)
+    ])
+  }
+
+  /** The newest `limite` messages after `desde`, oldest first, and how many there are in all. */
+  async mensajesDesde(
+    duenoId: string,
+    desde: number,
+    limite: number
+  ): Promise<{ mensajes: Mensaje[]; total: number }> {
+    const [cuenta] = await this.sql.consultar(
+      'SELECT COUNT(*) AS n FROM mensaje WHERE dueno_id = ? AND ts > ?',
+      [duenoId, desde]
+    )
+    const filas = await this.sql.consultar(
+      'SELECT * FROM mensaje WHERE dueno_id = ? AND ts > ? ORDER BY ts DESC LIMIT ?',
+      [duenoId, desde, limite]
+    )
+    return {
+      mensajes: filas.map((f) => sinRuta(aMensaje(f))).toReversed(),
+      total: cuenta ? numero(cuenta.n) : 0
+    }
+  }
+
+  async sinResumir(duenoIds: readonly string[]): Promise<Map<string, number>> {
+    if (duenoIds.length === 0) {
+      return new Map()
+    }
+    const filas = await this.sql.consultar(
+      `SELECT m.dueno_id, COUNT(*) AS n FROM mensaje m
+        LEFT JOIN (SELECT dueno_id, MAX(hasta_ts) AS hasta FROM resumen GROUP BY dueno_id) r
+          ON r.dueno_id = m.dueno_id
+        WHERE m.dueno_id IN (${marcas(duenoIds.length)}) AND m.ts > COALESCE(r.hasta, 0)
+        GROUP BY m.dueno_id`,
+      duenoIds
+    )
+    return new Map(filas.map((f) => [texto(f.dueno_id), numero(f.n)]))
   }
 
   async ultimoMensajeTs(): Promise<number | null> {

@@ -46,3 +46,18 @@ export type WhatsappEstado = {
   contactos: WhatsappContacto[]
   ajustes: WhatsappAjustes
 }
+
+/** Claude's summary of one contact's chat: a part per company, plus what fits none of them. */
+export type ResumenDueno = {
+  duenoId: string
+  porEmpresa: Record<string, string>
+  general: string | null
+  /** Newest message the summary has read. */
+  hastaTs: number | null
+  generadoTs: number | null
+  /** Messages after `hastaTs`, Angel's included. */
+  sinResumir: number
+}
+
+/** A company with unseen messages from any of its contacts, and the latest of them. */
+export type NuevosEmpresa = { empresaId: string; nuevos: number; ultimo: Mensaje }

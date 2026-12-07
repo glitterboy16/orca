@@ -30,6 +30,8 @@ const NuevaTarea = lazyZodSchema(() =>
   z.object({ empresaId: Id, texto: z.string().trim().min(1).max(2000) })
 )
 const MarcarTarea = lazyZodSchema(() => z.object({ id: Id, hecha: z.boolean() }))
+const ConDuenos = lazyZodSchema(() => z.object({ duenoIds: z.array(Id).max(200) }))
+const ConDueno = lazyZodSchema(() => z.object({ duenoId: Id }))
 const ConectarTurso = lazyZodSchema(() =>
   z.object({
     url: z.string().trim().min(1).max(500),
@@ -81,6 +83,8 @@ type Manejadores = {
 }
 
 const repo = () => arcanServicio.repositorio()
+// Loaded on first use: the Claude launcher pulls in the agent process stack.
+const resumenes = () => import('./resumenes/arcan-resumenes')
 
 const MANEJADORES: Manejadores = {
   'estado.obtener': () => arcanServicio.estado(),
@@ -128,7 +132,11 @@ const MANEJADORES: Manejadores = {
   'ajustes.desconectarTurso': () => arcanServicio.desconectarTurso(),
   'redes.perfil': (p) => arcanServicio.perfilDeEmpresa(ConEmpresa.parse(p).empresaId),
   'redes.sesiones': (p) => arcanServicio.sesionesDeEmpresa(ConEmpresa.parse(p).empresaId),
-  ...MANEJADORES_WHATSAPP
+  ...MANEJADORES_WHATSAPP,
+  'resumenes.obtener': async (p) =>
+    (await resumenes()).obtenerResumenes(ConDuenos.parse(p).duenoIds),
+  'resumenes.actualizar': async (p) =>
+    (await resumenes()).actualizarResumen(ConDueno.parse(p).duenoId)
 }
 
 const CAMBIAN_DATOS: ReadonlySet<ArcanMetodo> = new Set([
@@ -139,7 +147,8 @@ const CAMBIAN_DATOS: ReadonlySet<ArcanMetodo> = new Set([
   'tareas.crear',
   'tareas.marcar',
   'tareas.borrar',
-  'whatsapp.marcarVisto'
+  'whatsapp.marcarVisto',
+  'resumenes.actualizar'
 ])
 
 function esMetodo(valor: unknown): valor is ArcanMetodo {

@@ -3,6 +3,8 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import type { ArcanMetodo, ArcanMetodos } from '../../../shared/arcan/arcan-ipc'
 import type { BovedaResumen, EmpresaFila } from '../../../shared/arcan/arcan-tipos'
+import type { NuevosEmpresa } from '../../../shared/arcan/arcan-whatsapp-tipos'
+import { arcanServicio } from '../arcan-servicio'
 import type { ArcanRepositorio } from '../datos/arcan-repositorio'
 import { dentroDeArchivos, imagenComoDataUrl, sePuedeAbrir } from './arcan-whatsapp-archivos'
 import { arcanWhatsapp } from './arcan-whatsapp'
@@ -16,6 +18,7 @@ type ManejadoresWhatsapp = {
 const Id = lazyZodSchema(() => z.string().min(1).max(300))
 const ConId = lazyZodSchema(() => z.object({ id: Id }))
 const ConDuenos = lazyZodSchema(() => z.object({ duenoIds: z.array(Id).max(200) }))
+const ConBoveda = lazyZodSchema(() => z.object({ bovedaId: Id }))
 const Visible = lazyZodSchema(() => z.object({ visible: z.boolean() }))
 const Ajustes = lazyZodSchema(() => z.object({ medios: z.boolean(), notasVoz: z.boolean() }))
 const PedirMensajes = lazyZodSchema(() =>
@@ -24,6 +27,34 @@ const PedirMensajes = lazyZodSchema(() =>
 const AbrirArchivo = lazyZodSchema(() => z.object({ id: Id, enCarpeta: z.boolean() }))
 
 const db = () => arcanWhatsapp.baseDatos()
+
+async function nuevosDeBoveda(bovedaId: string): Promise<NuevosEmpresa[]> {
+  const base = await db()
+  const nuevos = await base.nuevosPorDueno()
+  const contactos = (await (await arcanServicio.repositorio()).contactosDeEmpresas()).filter(
+    (c) => c.bovedaId === bovedaId && (nuevos.get(c.duenoId) ?? 0) > 0
+  )
+  const ultimos = new Map(
+    (await base.ultimosRecibidos([...new Set(contactos.map((c) => c.duenoId))])).map((m) => [
+      m.duenoId,
+      m
+    ])
+  )
+  const porEmpresa = new Map<string, NuevosEmpresa>()
+  for (const c of contactos) {
+    const ultimo = ultimos.get(c.duenoId)
+    if (!ultimo) {
+      continue
+    }
+    const previo = porEmpresa.get(c.empresaId)
+    porEmpresa.set(c.empresaId, {
+      empresaId: c.empresaId,
+      nuevos: (previo?.nuevos ?? 0) + (nuevos.get(c.duenoId) ?? 0),
+      ultimo: previo && previo.ultimo.ts > ultimo.ts ? previo.ultimo : ultimo
+    })
+  }
+  return [...porEmpresa.values()].toSorted((a, b) => b.ultimo.ts - a.ultimo.ts)
+}
 
 async function rutaDe(id: string): Promise<string> {
   const mensaje = await (await db()).mensaje(id)
@@ -64,7 +95,8 @@ export const MANEJADORES_WHATSAPP: ManejadoresWhatsapp = {
     }
   },
   'whatsapp.marcarVisto': async (p) =>
-    (await db()).marcarVisto(ConDuenos.parse(p).duenoIds, Date.now())
+    (await db()).marcarVisto(ConDuenos.parse(p).duenoIds, Date.now()),
+  'whatsapp.nuevosBoveda': (p) => nuevosDeBoveda(ConBoveda.parse(p).bovedaId)
 }
 
 /** Companies with unseen messages from any of their contacts, keyed to their vault. */

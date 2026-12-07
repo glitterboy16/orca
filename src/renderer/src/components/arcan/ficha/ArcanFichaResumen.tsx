@@ -2,6 +2,7 @@ import type { Empresa } from '../../../../../shared/arcan/arcan-tipos'
 import { nombreTipo, telefonoDeJid } from '../arcan-cliente'
 import { TextoVacio, Vidrio } from '../arcan-ui'
 import { ArcanTareas } from '../ArcanTareas'
+import { ArcanResumenWhatsapp } from '../whatsapp/ArcanResumenWhatsapp'
 import { ArcanProyectos } from './ArcanProyectos'
 import type { PaginaNavegador } from './ArcanNavegador'
 import { ArcanRedes, ArcanWeb } from './ArcanWebRedes'
@@ -84,12 +85,7 @@ export function ArcanFichaResumen({
         />
       </div>
       <div className="flex min-w-0 flex-col gap-5">
-        <Vidrio titulo="Resumen de WhatsApp">
-          <TextoVacio>
-            Cuando WhatsApp esté conectado, aquí tendrás un resumen sobre {empresa.nombre} y otro
-            general del dueño.
-          </TextoVacio>
-        </Vidrio>
+        <ArcanResumenWhatsapp empresa={empresa} />
         <Vidrio titulo="Pendiente">
           <ArcanTareas tareas={empresa.tareas} empresaId={empresa.id} />
         </Vidrio>
