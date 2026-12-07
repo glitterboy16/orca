@@ -135,6 +135,16 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
         activeView: state.previousViewBeforeArtifacts,
         worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'artifacts')
       })),
+    openArcanPage: () =>
+      set((state) => ({
+        activeView: 'arcan',
+        previousViewBeforeArcan:
+          state.activeView === 'arcan' ? state.previousViewBeforeArcan : state.activeView
+      })),
+    closeArcanPage: () =>
+      set((state) => ({
+        activeView: state.previousViewBeforeArcan
+      })),
     openMobilePage: () =>
       set((state) => ({
         activeView: 'mobile',

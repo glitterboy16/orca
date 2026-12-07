@@ -21,7 +21,16 @@ import {
 } from './localization-coded-copy-rules.mjs'
 
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mts', '.cts'])
-const SKIP_PATH_PARTS = new Set(['.git', 'dist', 'node_modules', 'out', '__snapshots__', 'assets'])
+// Arcan's own UI is Spanish-only (docs/SPEC.md); it stays out of Orca's locale catalogs.
+const SKIP_PATH_PARTS = new Set([
+  '.git',
+  'dist',
+  'node_modules',
+  'out',
+  '__snapshots__',
+  'assets',
+  'arcan'
+])
 const LOCALIZATION_CALL_NAMES = new Set(['t', 'translate', 'translateMain'])
 const CLASS_PROPERTY_NAMES = new Set(['className', 'classNames'])
 // Why: the children of these elements are CSS or code, never copy a translator should see.
