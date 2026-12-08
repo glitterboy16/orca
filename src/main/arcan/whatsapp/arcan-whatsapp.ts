@@ -3,58 +3,42 @@
 import type {
   WhatsappAjustes,
   WhatsappChat,
-  WhatsappConexion,
   WhatsappContacto,
   WhatsappEstado,
   WhatsappSincronizado
 } from '../../../shared/arcan/arcan-whatsapp-tipos'
+import { aplicarArranque, arranqueDisponible } from '../arcan-arranque'
 import { arcanServicio, emitirEvento } from '../arcan-servicio'
 import { baseLocal } from '../datos/arcan-local'
-import {
-  claveDeJid,
-  contactosDe,
-  guionChats,
-  guionHistorial,
-  HistorialChat,
-  ListaChats,
-  ordenarChats
-} from './arcan-whatsapp-chats'
+import { claveDeJid, contactosDe } from './arcan-whatsapp-chats'
+import { ConexionWhatsapp } from './arcan-whatsapp-conexion'
 import type { WhatsappDb } from './arcan-whatsapp-db'
+import { leerChats, traerHistoriales } from './arcan-whatsapp-historial'
 import { LecturaPagina, guionLectura } from './arcan-whatsapp-pagina'
 import { descargarArchivos, procesarChats } from './arcan-whatsapp-proceso'
 import { esDeWhatsapp, VentanaWhatsapp } from './arcan-whatsapp-ventana'
 
-// Backs off from 5 s to 20 s while nothing arrives, so a message lands well inside a minute.
-const ESPERA_MINIMA = 5_000
-const ESPERA_MAXIMA = 20_000
-// WhatsApp renews the QR about every 20 s: keep it fresh while Angel links, then slow down.
-const ESPERA_QR = 3_000
-const ESPERA_SIN_SESION = 15_000
-const MINUTOS_QR_RAPIDO = 10 * 60_000
 const VIGENCIA_CONTACTOS = 30_000
 // Each pass re-reads the last days, so late deliveries and edits still land without
 // serialising a whole long history every few seconds.
 const RELECTURA = 3 * 24 * 3_600_000
-const MAXIMO_HISTORIAL = 10_000
-const LIMITE_HISTORIAL = 10 * 60_000
+
+const avisarCambio = (): void => emitirEvento({ tipo: 'datos-cambiados' })
 
 class ArcanWhatsapp {
-  private readonly ventana = new VentanaWhatsapp(() => emitirEvento({ tipo: 'datos-cambiados' }))
+  private readonly ventana = new VentanaWhatsapp(avisarCambio)
+  private readonly conexion = new ConexionWhatsapp(avisarCambio)
   private db: Promise<WhatsappDb> | null = null
-  private conexion: WhatsappConexion = 'apagado'
-  private qr: string | null = null
-  private error: string | null = null
   private contactos: { lista: WhatsappContacto[]; leidos: number } = { lista: [], leidos: 0 }
   private conChat = new Set<string>()
   private ultimaCapturaTs: number | null = null
   private temporizador: NodeJS.Timeout | null = null
-  private espera = ESPERA_MINIMA
   private recargadaEn = 0
-  private qrDesde = 0
   private intentados = new Set<string>()
   private desdes = new Map<string, number>()
   private cola: Promise<unknown> = Promise.resolve()
   private sincronizando: WhatsappEstado['sincronizando'] = null
+  repasoEnCurso = false
 
   baseDatos(): Promise<WhatsappDb> {
     this.db ??= (async () => {
@@ -71,12 +55,12 @@ class ArcanWhatsapp {
 
   async estado(): Promise<WhatsappEstado> {
     const db = await this.baseDatos()
-    const { activo, medios, notasVoz } = await arcanServicio.ajustesWhatsapp()
+    const { activo, medios, notasVoz, guardarSiContiene, abrirAlEncender } =
+      await arcanServicio.ajustesWhatsapp()
     const contactos = await this.contactosEnlazados().catch(() => this.contactos.lista)
+    const ultimoRepaso = await db.leerMeta('ultimo_repaso')
     return {
-      conexion: activo ? this.conexion : 'apagado',
-      qr: activo ? this.qr : null,
-      error: activo ? this.error : null,
+      ...this.conexion.publico(activo),
       ventanaVisible: this.ventana.visible(),
       ultimoMensajeTs: await db.ultimoMensajeTs(),
       ultimaCapturaTs: this.ultimaCapturaTs,
@@ -84,13 +68,42 @@ class ArcanWhatsapp {
         ...c,
         chatEncontrado: this.conChat.has(claveDeJid(c.jid))
       })),
-      ajustes: { medios, notasVoz },
-      sincronizando: this.sincronizando
+      ajustes: { medios, notasVoz, guardarSiContiene, abrirAlEncender },
+      sincronizando: this.sincronizando,
+      repaso: {
+        ultimoTs: ultimoRepaso ? Number(ultimoRepaso) : null,
+        resultado: await db.leerMeta('repaso_resultado'),
+        enCurso: this.repasoEnCurso
+      },
+      arranqueDisponible: arranqueDisponible()
     }
   }
 
-  async arrancarSiActivo(): Promise<void> {
+  alConectar(escucha: () => void): void {
+    this.conexion.alConectar(escucha)
+  }
+
+  conectado(): boolean {
+    return this.conexion.estado === 'conectado'
+  }
+
+  /** Angel is looking at the code: keep it fresh for a while, and replace it if it expired. */
+  async renovarQr(): Promise<WhatsappEstado> {
     if ((await arcanServicio.ajustesWhatsapp()).activo) {
+      this.conexion.vigilarQr()
+      this.arrancar()
+      if (this.conexion.sinCodigo()) {
+        this.recargar()
+      }
+      this.programar(0)
+    }
+    return this.estado()
+  }
+
+  async arrancarSiActivo(): Promise<void> {
+    const { activo, abrirAlEncender } = await arcanServicio.ajustesWhatsapp()
+    aplicarArranque(abrirAlEncender)
+    if (activo) {
       this.arrancar()
     }
   }
@@ -98,6 +111,7 @@ class ArcanWhatsapp {
   async conectar(): Promise<WhatsappEstado> {
     const ajustes = await arcanServicio.ajustesWhatsapp()
     await arcanServicio.guardarAjustesWhatsapp({ ...ajustes, activo: true })
+    this.conexion.vigilarQr()
     this.arrancar()
     return this.estado()
   }
@@ -109,7 +123,7 @@ class ArcanWhatsapp {
     this.parar()
     this.ventana.cerrar()
     await this.ventana.borrarSesion()
-    this.ponerConexion('apagado')
+    this.conexion.poner('apagado')
     return this.estado()
   }
 
@@ -119,8 +133,9 @@ class ArcanWhatsapp {
         throw new Error('Conecta WhatsApp primero.')
       }
       this.arrancar()
-      this.qrDesde = Date.now()
+      this.conexion.vigilarQr()
       this.ventana.mostrar()
+      this.programar(0)
     } else {
       this.ventana.ocultar()
     }
@@ -129,8 +144,13 @@ class ArcanWhatsapp {
 
   async cambiarAjustes(ajustes: WhatsappAjustes): Promise<WhatsappEstado> {
     const actuales = await arcanServicio.ajustesWhatsapp()
-    await arcanServicio.guardarAjustesWhatsapp({ ...actuales, ...ajustes })
+    await arcanServicio.guardarAjustesWhatsapp({
+      ...actuales,
+      ...ajustes,
+      guardarSiContiene: ajustes.guardarSiContiene.trim()
+    })
     this.intentados.clear()
+    aplicarArranque(ajustes.abrirAlEncender)
     return this.estado()
   }
 
@@ -139,17 +159,16 @@ class ArcanWhatsapp {
   }
 
   async chats(): Promise<WhatsappChat[]> {
-    this.exigirConexion()
-    const lista = ListaChats.safeParse(await this.ventana.ejecutar(guionChats(), 30_000))
-    if (!lista.success || lista.data.estado !== 'conectado') {
-      throw new Error('WhatsApp Web aún no ha cargado tus chats. Prueba en unos segundos.')
-    }
-    return ordenarChats(lista.data.chats)
+    this.conexion.exigir()
+    return leerChats((codigo, ms) => this.ventana.ejecutar(codigo, ms))
   }
 
   /** Brings each chat's older messages from the phone, then saves them in one pass. */
-  async sincronizar(duenoIds: readonly string[] | null): Promise<WhatsappSincronizado> {
-    this.exigirConexion()
+  async sincronizar(
+    duenoIds: readonly string[] | null,
+    { soloLoNuevo = false }: { soloLoNuevo?: boolean } = {}
+  ): Promise<WhatsappSincronizado> {
+    this.conexion.exigir()
     if (this.sincronizando) {
       throw new Error('Ya se está sincronizando WhatsApp.')
     }
@@ -157,34 +176,25 @@ class ArcanWhatsapp {
     const contactos = (await this.contactosEnlazados()).filter(
       (c) => !duenoIds || duenoIds.includes(c.duenoId)
     )
-    const sinChat: string[] = []
-    this.sincronizando = { hechos: 0, total: contactos.length }
-    emitirEvento({ tipo: 'datos-cambiados' })
+    const total = contactos.length
+    this.sincronizando = { hechos: 0, total }
+    avisarCambio()
     try {
-      for (const contacto of contactos) {
-        const clave = claveDeJid(contacto.jid)
-        const historial = HistorialChat.safeParse(
-          await this.enCola(() =>
-            this.ventana.ejecutar(guionHistorial(clave, MAXIMO_HISTORIAL), LIMITE_HISTORIAL)
-          )
-        )
-        if (!historial.success || !historial.data.ok) {
-          sinChat.push(contacto.nombre)
+      const sinChat = await traerHistoriales(
+        (codigo, ms) => this.enCola(() => this.ventana.ejecutar(codigo, ms)),
+        await this.baseDatos(),
+        contactos,
+        soloLoNuevo,
+        (clave, hechos) => {
+          this.desdes.delete(clave)
+          this.sincronizando = { hechos, total }
+          avisarCambio()
         }
-        this.desdes.delete(clave)
-        this.sincronizando = { hechos: this.sincronizando.hechos + 1, total: contactos.length }
-        emitirEvento({ tipo: 'datos-cambiados' })
-      }
+      )
       return { nuevos: await this.enCola(() => this.capturar()), sinChat }
     } finally {
       this.sincronizando = null
-      emitirEvento({ tipo: 'datos-cambiados' })
-    }
-  }
-
-  private exigirConexion(): void {
-    if (this.conexion !== 'conectado') {
-      throw new Error('WhatsApp no está conectado. Conéctalo en Ajustes y espera a que cargue.')
+      avisarCambio()
     }
   }
 
@@ -196,9 +206,7 @@ class ArcanWhatsapp {
   }
 
   private arrancar(): void {
-    if (this.conexion === 'apagado') {
-      this.conexion = 'cargando'
-    }
+    this.conexion.arrancando()
     this.ventana.abrir()
     if (!this.temporizador) {
       this.programar(2_000)
@@ -226,20 +234,17 @@ class ArcanWhatsapp {
     try {
       nuevos = await this.enCola(() => this.capturar())
     } catch (error) {
-      this.ponerConexion('error', { error: error instanceof Error ? error.message : String(error) })
+      this.conexion.poner('error', {
+        error: error instanceof Error ? error.message : String(error)
+      })
     }
-    this.programar(this.siguienteEspera(nuevos > 0))
+    this.programar(this.conexion.siguienteEspera(nuevos > 0))
   }
 
-  private siguienteEspera(nuevos: boolean): number {
-    if (this.conexion === 'conectado') {
-      this.espera = nuevos ? ESPERA_MINIMA : Math.min(Math.round(this.espera * 1.5), ESPERA_MAXIMA)
-      return this.espera
-    }
-    if (this.conexion === 'qr' && Date.now() - this.qrDesde < MINUTOS_QR_RAPIDO) {
-      return ESPERA_QR
-    }
-    return ESPERA_SIN_SESION
+  private recargar(): void {
+    this.recargadaEn = Date.now()
+    this.conexion.recargada()
+    this.ventana.cargar()
   }
 
   /** Returns how many new messages were saved. */
@@ -247,10 +252,9 @@ class ArcanWhatsapp {
     const contenido = this.ventana.contenido() ?? this.ventana.abrir()
     if (!esDeWhatsapp(contenido.getURL()) || contenido.isCrashed()) {
       if (Date.now() - this.recargadaEn > 30_000) {
-        this.recargadaEn = Date.now()
-        this.ventana.cargar()
+        this.recargar()
       }
-      this.ponerConexion('cargando')
+      this.conexion.poner('cargando')
       return 0
     }
     const contactos = await this.contactosEnlazados()
@@ -268,12 +272,15 @@ class ArcanWhatsapp {
     if (datos.estado !== 'conectado') {
       // Back online after a gap, everything is re-read once.
       this.desdes.clear()
-      if (datos.estado === 'cargando') {
-        this.ponerConexion('cargando')
-      } else if (datos.estado === 'qr') {
-        this.ponerConexion('qr', { qr: datos.qr })
+      if (datos.estado === 'qr') {
+        const recargar = this.conexion.atenderQr(datos.qr, datos.caducado)
+        if (recargar && Date.now() - this.recargadaEn > 10_000) {
+          this.recargar()
+        }
+      } else if (datos.estado === 'cargando') {
+        this.conexion.poner('cargando')
       } else {
-        this.ponerConexion('error', { error: datos.error })
+        this.conexion.poner('error', { error: datos.error })
       }
       return 0
     }
@@ -288,7 +295,7 @@ class ArcanWhatsapp {
     const nuevos = await db.guardar(capturados, ahora)
     this.ultimaCapturaTs = ahora
     await db.ponerMeta('ultima_captura', String(ahora))
-    this.ponerConexion('conectado')
+    this.conexion.poner('conectado')
     const descargados = await descargarArchivos(
       this.ventana,
       db,
@@ -297,7 +304,7 @@ class ArcanWhatsapp {
       this.intentados
     )
     if (nuevos.length > 0 || descargados > 0) {
-      emitirEvento({ tipo: 'datos-cambiados' })
+      avisarCambio()
     }
     return nuevos.length
   }
@@ -310,22 +317,6 @@ class ArcanWhatsapp {
     const lista = contactosDe(duenos)
     this.contactos = { lista, leidos: Date.now() }
     return lista
-  }
-
-  private ponerConexion(
-    conexion: WhatsappConexion,
-    { qr = null, error = null }: { qr?: string | null; error?: string | null } = {}
-  ): void {
-    if (this.conexion === conexion && this.qr === qr && this.error === error) {
-      return
-    }
-    if (conexion === 'qr' && this.conexion !== 'qr') {
-      this.qrDesde = Date.now()
-    }
-    this.conexion = conexion
-    this.qr = qr
-    this.error = error
-    emitirEvento({ tipo: 'datos-cambiados' })
   }
 }
 

@@ -262,6 +262,19 @@ export class WhatsappDb {
     return new Map(filas.map((f) => [texto(f.dueno_id), numero(f.n)]))
   }
 
+  /** Newest saved message per contact. */
+  async ultimoPorDueno(duenoIds: readonly string[]): Promise<Map<string, number>> {
+    if (duenoIds.length === 0) {
+      return new Map()
+    }
+    const filas = await this.sql.consultar(
+      `SELECT dueno_id, MAX(ts) AS ts FROM mensaje WHERE dueno_id IN (${marcas(duenoIds.length)})
+        GROUP BY dueno_id`,
+      duenoIds
+    )
+    return new Map(filas.map((f) => [texto(f.dueno_id), numero(f.ts)]))
+  }
+
   async ultimoMensajeTs(): Promise<number | null> {
     const [fila] = await this.sql.consultar('SELECT MAX(ts) AS ts FROM mensaje')
     return fila && fila.ts !== null ? numero(fila.ts) : null

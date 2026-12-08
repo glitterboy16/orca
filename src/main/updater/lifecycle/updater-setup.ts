@@ -37,6 +37,7 @@ import type {
   UpdateInstallTrigger
 } from './updater-state'
 import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
+import { actualizacionesDeOrca } from '../../arcan/arcan-actualizaciones'
 
 export type UpdaterSetupOptions = {
   getMainWindow?: () => BrowserWindow | null
@@ -194,7 +195,7 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
       })
     }
 
-    if (!app.isPackaged) {
+    if (!(app.isPackaged && actualizacionesDeOrca())) {
       return
     }
 

@@ -8,6 +8,7 @@ import { arcanServicio } from '../arcan-servicio'
 import type { ArcanRepositorio } from '../datos/arcan-repositorio'
 import { dentroDeArchivos, imagenComoDataUrl, sePuedeAbrir } from './arcan-whatsapp-archivos'
 import { arcanWhatsapp } from './arcan-whatsapp'
+import { repasar } from './arcan-whatsapp-repaso'
 
 type MetodoWhatsapp = Extract<ArcanMetodo, `whatsapp.${string}`>
 
@@ -21,7 +22,14 @@ const ConDuenos = lazyZodSchema(() => z.object({ duenoIds: z.array(Id).max(200) 
 const ConBoveda = lazyZodSchema(() => z.object({ bovedaId: Id }))
 const Sincronizar = lazyZodSchema(() => z.object({ duenoIds: z.array(Id).max(200).nullable() }))
 const Visible = lazyZodSchema(() => z.object({ visible: z.boolean() }))
-const Ajustes = lazyZodSchema(() => z.object({ medios: z.boolean(), notasVoz: z.boolean() }))
+const Ajustes = lazyZodSchema(() =>
+  z.object({
+    medios: z.boolean(),
+    notasVoz: z.boolean(),
+    guardarSiContiene: z.string().max(300),
+    abrirAlEncender: z.boolean()
+  })
+)
 const PedirMensajes = lazyZodSchema(() =>
   z.object({ duenoId: Id, limite: z.number().int().min(1).max(5000) })
 )
@@ -71,6 +79,15 @@ export const MANEJADORES_WHATSAPP: ManejadoresWhatsapp = {
   'whatsapp.desconectar': () => arcanWhatsapp.desconectar(),
   'whatsapp.ventana': (p) => arcanWhatsapp.ventanaVisible(Visible.parse(p).visible),
   'whatsapp.ajustes': (p) => arcanWhatsapp.cambiarAjustes(Ajustes.parse(p)),
+  'whatsapp.renovarQr': () => arcanWhatsapp.renovarQr(),
+  'whatsapp.repasar': async () => {
+    if (!arcanWhatsapp.conectado()) {
+      throw new Error('WhatsApp no está conectado. Vincúlalo primero.')
+    }
+    // A review can take minutes: it runs on and the panel follows its progress.
+    repasar().catch((error: unknown) => console.warn('[arcan] Review failed:', error))
+    return arcanWhatsapp.estado()
+  },
   'whatsapp.mensajes': async (p) => {
     const { duenoId, limite } = PedirMensajes.parse(p)
     return (await db()).listar(duenoId, null, limite)

@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import type { ArcanMetodo } from '../../../../../shared/arcan/arcan-ipc'
 import type { WhatsappAjustes } from '../../../../../shared/arcan/arcan-whatsapp-tipos'
 import { llamar, mensajeDeError, telefonoDeJid } from '../arcan-cliente'
-import { Boton, Pastilla, TextoVacio, Vidrio } from '../arcan-ui'
+import { Boton, Campo, Entrada, Pastilla, TextoVacio, Vidrio } from '../arcan-ui'
 import { ArcanSincronizarWhatsapp } from './ArcanSincronizar'
 import {
   fechaCorta,
@@ -22,7 +22,7 @@ function useQr(texto: string | null): string | null {
       return
     }
     let vigente = true
-    QRCodeBrowser.toDataURL(texto, { errorCorrectionLevel: 'L', margin: 2, width: 264 }).then(
+    QRCodeBrowser.toDataURL(texto, { errorCorrectionLevel: 'L', margin: 4, width: 288 }).then(
       (url) => vigente && setQr({ texto, url }),
       () => undefined
     )
@@ -55,6 +55,12 @@ export function ArcanAjustesWhatsapp(): React.JSX.Element {
   }
 
   const conexion = estado?.conexion ?? 'apagado'
+  // Seeing the code here keeps it renewing for a while and replaces an expired one.
+  useEffect(() => {
+    if (conexion === 'qr') {
+      void llamar('whatsapp.renovarQr').catch(() => undefined)
+    }
+  }, [conexion])
   return (
     <Vidrio
       titulo="WhatsApp"
@@ -63,7 +69,8 @@ export function ArcanAjustesWhatsapp(): React.JSX.Element {
       {error ? <TextoVacio>No he podido leer el estado de WhatsApp: {error}</TextoVacio> : null}
       <p className="text-sm text-arcan-texto-2">
         Solo lectura: Arcan guarda en este ordenador los chats de los contactos que enlazas en sus
-        empresas. Nunca envía mensajes, no marca nada como leído y no guarda contraseñas.
+        empresas y los que contienen las palabras del repaso diario. Nunca envía mensajes, no marca
+        nada como leído y no guarda contraseñas.
       </p>
       {estado ? <Aviso estado={estado} /> : null}
       {estado && conexion === 'apagado' ? (
@@ -78,7 +85,10 @@ export function ArcanAjustesWhatsapp(): React.JSX.Element {
       ) : null}
       {estado && conexion !== 'apagado' ? (
         <>
-          <Conexion estado={estado} />
+          <Conexion
+            estado={estado}
+            onRenovar={() => void ejecutar(() => llamar('whatsapp.renovarQr'))}
+          />
           <div className="flex flex-wrap items-center gap-2">
             <ArcanSincronizarWhatsapp />
             <Boton
@@ -118,6 +128,11 @@ export function ArcanAjustesWhatsapp(): React.JSX.Element {
             ajustes={estado.ajustes}
             onCambiar={(ajustes) => void ejecutar(() => llamar('whatsapp.ajustes', ajustes))}
           />
+          <Repaso
+            estado={estado}
+            onCambiar={(ajustes) => void ejecutar(() => llamar('whatsapp.ajustes', ajustes))}
+            onRepasar={() => void ejecutar(() => llamar('whatsapp.repasar'))}
+          />
           <Contactos estado={estado} />
         </>
       ) : null}
@@ -138,7 +153,13 @@ function Aviso({ estado }: { estado: EstadoWhatsappLeido }): React.JSX.Element |
   )
 }
 
-function Conexion({ estado }: { estado: EstadoWhatsappLeido }): React.JSX.Element {
+function Conexion({
+  estado,
+  onRenovar
+}: {
+  estado: EstadoWhatsappLeido
+  onRenovar: () => void
+}): React.JSX.Element {
   const qr = useQr(estado.conexion === 'qr' ? estado.qr : null)
   if (estado.conexion === 'cargando') {
     return <TextoVacio>Abriendo WhatsApp Web…</TextoVacio>
@@ -153,17 +174,32 @@ function Conexion({ estado }: { estado: EstadoWhatsappLeido }): React.JSX.Elemen
           <img
             src={qr}
             alt="Código QR para vincular WhatsApp"
-            className="size-[264px] rounded-[10px]"
+            className="size-[288px] rounded-[10px] [image-rendering:pixelated]"
           />
-        ) : null}
+        ) : (
+          <div
+            role="status"
+            className="flex size-[288px] flex-col items-center justify-center gap-4 rounded-[10px] border border-arcan-borde p-6 text-center text-sm text-arcan-texto-2"
+          >
+            {estado.qrCaducado ? (
+              <>
+                <p>El código ha caducado.</p>
+                <Boton variante="principal" onClick={onRenovar}>
+                  Generar un código nuevo
+                </Boton>
+              </>
+            ) : (
+              <p>Preparando un código nuevo…</p>
+            )}
+          </div>
+        )}
         <div className="flex max-w-sm flex-col gap-2 text-sm text-arcan-texto-2">
           <p className="text-foreground">Vincula este ordenador una sola vez:</p>
-          <p>En el móvil, WhatsApp › Dispositivos vinculados › Vincular un dispositivo.</p>
           <p>
-            {qr
-              ? 'Escanea este código. Se renueva solo cada pocos segundos.'
-              : 'Pulsa "Ver la ventana de WhatsApp" y escanea el código que sale allí.'}
+            En el móvil, abre WhatsApp › Dispositivos vinculados › Vincular un dispositivo y escanea
+            el código.
           </p>
+          <p>WhatsApp lo cambia cada 20 segundos. Si caduca, Arcan pide otro solo.</p>
         </div>
       </div>
     )
@@ -218,18 +254,99 @@ function Guardado({
   )
 }
 
+function Repaso({
+  estado,
+  onCambiar,
+  onRepasar
+}: {
+  estado: EstadoWhatsappLeido
+  onCambiar: (ajustes: WhatsappAjustes) => void
+  onRepasar: () => void
+}): React.JSX.Element {
+  const { ajustes, repaso } = estado
+  const [palabras, setPalabras] = useState(ajustes.guardarSiContiene)
+  return (
+    <fieldset className="flex flex-col gap-3">
+      <legend className="mb-1 text-xs text-arcan-texto-2">Repaso diario</legend>
+      <p className="text-sm text-arcan-texto-2">
+        Una vez al día, al encender el ordenador: guarda los chats nuevos que contengan estas
+        palabras, trae lo que llegó con el ordenador apagado y Claude actualiza el resumen y la
+        biblioteca de las empresas con mensajes nuevos. Los chats guardados así los eliges luego
+        como dueño al crear o editar una empresa.
+      </p>
+      <Campo
+        etiqueta="Guardar siempre los chats que contengan"
+        id="arcan-whatsapp-palabras"
+        ayuda="Separa varias palabras con comas. Da igual mayúsculas y tildes."
+      >
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            onCambiar({ ...ajustes, guardarSiContiene: palabras })
+          }}
+        >
+          <Entrada
+            id="arcan-whatsapp-palabras"
+            value={palabras}
+            maxLength={300}
+            onChange={(e) => setPalabras(e.target.value)}
+          />
+          <Boton
+            variante="secundario"
+            type="submit"
+            disabled={palabras.trim() === ajustes.guardarSiContiene}
+          >
+            Guardar
+          </Boton>
+        </form>
+      </Campo>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={ajustes.abrirAlEncender}
+          disabled={!estado.arranqueDisponible}
+          onChange={(e) => onCambiar({ ...ajustes, abrirAlEncender: e.target.checked })}
+          className="size-4 accent-arcan-solido"
+        />
+        Abrir Arcan minimizado al encender el ordenador
+      </label>
+      {estado.arranqueDisponible ? null : (
+        <p className="text-xs text-arcan-texto-3">
+          Esto funciona con Arcan instalado. Ahora lo estás abriendo desde el código.
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <span>
+          Último repaso:{' '}
+          {repaso.ultimoTs ? haceTiempo(repaso.ultimoTs, estado.leidoEn) : 'ninguno todavía'}
+        </span>
+        <Boton
+          variante="secundario"
+          disabled={repaso.enCurso || estado.conexion !== 'conectado'}
+          onClick={onRepasar}
+        >
+          {repaso.enCurso ? 'Repasando…' : 'Hacer el repaso ahora'}
+        </Boton>
+      </div>
+      {repaso.resultado ? <p className="text-xs text-arcan-texto-2">{repaso.resultado}</p> : null}
+    </fieldset>
+  )
+}
+
 function Contactos({ estado }: { estado: EstadoWhatsappLeido }): React.JSX.Element {
   if (estado.contactos.length === 0) {
     return (
       <TextoVacio>
-        Aún no hay contactos enlazados: añade el WhatsApp del dueño al editar una empresa.
+        Aún no se guarda ningún chat: enlaza el WhatsApp del dueño al editar una empresa, o espera
+        al repaso diario.
       </TextoVacio>
     )
   }
   return (
     <div className="flex flex-col gap-2">
       <span className="text-xs text-arcan-texto-2">
-        Contactos enlazados ({estado.contactos.length})
+        Chats que se guardan ({estado.contactos.length})
       </span>
       <ul className="flex flex-col divide-y divide-arcan-borde">
         {estado.contactos.map((c) => (

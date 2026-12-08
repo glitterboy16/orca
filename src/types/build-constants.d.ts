@@ -9,3 +9,6 @@ declare const ORCA_DIAGNOSTICS_TOKEN_URL: string | null
 
 // Full commit the build was made from (`git rev-parse HEAD`); official skill installs pin to it.
 declare const ORCA_BUILD_COMMIT: string
+
+// Arcan's electron-vite build sets false so the packaged app never runs Orca's updater; tests leave it undefined.
+declare const ARCAN_ORCA_UPDATES: boolean

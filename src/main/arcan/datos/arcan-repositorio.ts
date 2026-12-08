@@ -12,6 +12,7 @@ import type {
   TareaConEmpresa
 } from '../../../shared/arcan/arcan-tipos'
 import type { ArcanSql, SqlSentencia } from './arcan-sql'
+import { anadirDuenos, listarDuenos } from './arcan-duenos'
 import { ESQUEMA_DATOS } from './arcan-esquema'
 import { importarDatos, volcarDatos, type VolcadoArcan } from './arcan-copia'
 import {
@@ -257,14 +258,12 @@ export class ArcanRepositorio {
     )
   }
 
-  async listarDuenos(): Promise<Dueno[]> {
-    const filas = await this.sql.consultar('SELECT * FROM dueno ORDER BY nombre COLLATE NOCASE')
-    return filas.map((f) => ({
-      id: texto(f.id),
-      nombre: texto(f.nombre),
-      whatsappJid: textoONulo(f.whatsapp_jid),
-      notas: textoONulo(f.notas)
-    }))
+  listarDuenos(): Promise<Dueno[]> {
+    return listarDuenos(this.sql)
+  }
+
+  anadirDuenos(chats: readonly { nombre: string; jid: string }[]): Promise<number> {
+    return anadirDuenos(this.sql, chats)
   }
 
   async contactosDeEmpresas(): Promise<{ empresaId: string; bovedaId: string; duenoId: string }[]> {

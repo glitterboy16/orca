@@ -45,7 +45,7 @@ const LISTAR = `async () => {
   return { estado: 'conectado', chats: chats.slice(0, 3000) }
 }`
 
-const HISTORIAL = `async (clave, maximo) => {
+const HISTORIAL = `async (clave, maximo, hastaTs) => {
   const colecciones = window.require('WAWebCollections')
   ${AYUDAS_PAGINA}
   const chat = colecciones.Chat.getModelsArray().find((c) => claveDe(c.id) === clave)
@@ -65,8 +65,10 @@ const HISTORIAL = `async (clave, maximo) => {
     }
   }
   const sinMas = () => Boolean(chat.msgs.msgLoadState && chat.msgs.msgLoadState.noEarlierMsgs)
+  const alcanzado = () =>
+    hastaTs > 0 && chat.msgs.getModelsArray().some((m) => (Number(m.t) || 0) * 1000 <= hastaTs)
   let vueltas = 0
-  while (chat.msgs.getModelsArray().length < maximo && vueltas < 500 && !sinMas()) {
+  while (chat.msgs.getModelsArray().length < maximo && vueltas < 500 && !sinMas() && !alcanzado()) {
     const nuevos = await cargar()
     vueltas += 1
     if (!nuevos || !nuevos.length) break
@@ -78,8 +80,9 @@ export function guionChats(): string {
   return `(${LISTAR})()`
 }
 
-export function guionHistorial(clave: string, maximo: number): string {
-  return `(${HISTORIAL})(${JSON.stringify(clave)}, ${maximo})`
+/** Loads earlier messages until `maximo`, or until it reaches `hastaTs` (0 means no stop). */
+export function guionHistorial(clave: string, maximo: number, hastaTs = 0): string {
+  return `(${HISTORIAL})(${JSON.stringify(clave)}, ${maximo}, ${hastaTs})`
 }
 
 export const ListaChats = lazyZodSchema(() =>
@@ -133,4 +136,26 @@ export function contactosDe(duenos: readonly Dueno[]): WhatsappContacto[] {
       ? [{ duenoId: d.id, nombre: d.nombre, jid: d.whatsappJid, chatEncontrado: false }]
       : []
   )
+}
+
+const sinAcentos = (texto: string): string =>
+  texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+/** Comma-separated words; accents and case don't count. */
+export function palabrasDe(filtro: string): string[] {
+  return filtro
+    .split(',')
+    .map((p) => sinAcentos(p.trim()))
+    .filter(Boolean)
+}
+
+/** Chats and contacts whose name contains any of the words. */
+export function chatsQueCoinciden(
+  chats: readonly WhatsappChat[],
+  palabras: readonly string[]
+): WhatsappChat[] {
+  return chats.filter((c) => {
+    const nombre = sinAcentos(c.nombre)
+    return palabras.some((p) => nombre.includes(p))
+  })
 }

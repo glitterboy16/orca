@@ -24,6 +24,18 @@ export type WhatsappAjustes = {
   /** Photos and files. */
   medios: boolean
   notasVoz: boolean
+  /** Comma-separated words: every chat or contact whose name has one is saved without linking. */
+  guardarSiContiene: string
+  /** Installed Arcan opens, minimised, when Windows starts, so the daily review runs. */
+  abrirAlEncender: boolean
+}
+
+/** Once a day: saves the matching chats, brings what arrived while off, and refreshes summaries. */
+export type WhatsappRepaso = {
+  ultimoTs: number | null
+  /** What the last review did, or why it stopped. */
+  resultado: string | null
+  enCurso: boolean
 }
 
 export type WhatsappContacto = {
@@ -44,6 +56,8 @@ export type WhatsappEstado = {
   conexion: WhatsappConexion
   /** The QR payload WhatsApp Web shows, when it can be read from the page. */
   qr: string | null
+  /** WhatsApp stopped renewing the code; Arcan asks for a fresh one. */
+  qrCaducado: boolean
   error: string | null
   ventanaVisible: boolean
   ultimoMensajeTs: number | null
@@ -53,6 +67,9 @@ export type WhatsappEstado = {
   ajustes: WhatsappAjustes
   /** Progress while older history is being brought in, in chats. */
   sincronizando: { hechos: number; total: number } | null
+  repaso: WhatsappRepaso
+  /** Opening at Windows start only works in the installed app, not in `pnpm dev`. */
+  arranqueDisponible: boolean
 }
 
 /** Claude's summary of one contact's chat: a part per company, plus what fits none of them. */

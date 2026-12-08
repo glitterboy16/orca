@@ -22,9 +22,21 @@ type ArcanConfig = {
   whatsapp: AjustesWhatsappGuardados
 }
 
-export type AjustesWhatsappGuardados = { activo: boolean; medios: boolean; notasVoz: boolean }
+export type AjustesWhatsappGuardados = {
+  activo: boolean
+  medios: boolean
+  notasVoz: boolean
+  guardarSiContiene: string
+  abrirAlEncender: boolean
+}
 
-const WHATSAPP_INICIAL: AjustesWhatsappGuardados = { activo: false, medios: true, notasVoz: false }
+const WHATSAPP_INICIAL: AjustesWhatsappGuardados = {
+  activo: false,
+  medios: true,
+  notasVoz: false,
+  guardarSiContiene: 'cooperativa',
+  abrirAlEncender: true
+}
 
 const CONFIG_VACIA: ArcanConfig = {
   turso: null,
@@ -232,8 +244,15 @@ const ConfigGuardada = lazyZodSchema(() =>
     turso: z.object({ url: z.string(), tokenSellado: z.string() }).nullable().catch(null),
     ultimaBovedaId: z.string().nullable().catch(null),
     perfiles: z.record(z.string(), z.string()).catch({}),
+    // Per-field defaults: a config saved before a field existed keeps the rest.
     whatsapp: z
-      .object({ activo: z.boolean(), medios: z.boolean(), notasVoz: z.boolean() })
+      .object({
+        activo: z.boolean().catch(WHATSAPP_INICIAL.activo),
+        medios: z.boolean().catch(WHATSAPP_INICIAL.medios),
+        notasVoz: z.boolean().catch(WHATSAPP_INICIAL.notasVoz),
+        guardarSiContiene: z.string().max(300).catch(WHATSAPP_INICIAL.guardarSiContiene),
+        abrirAlEncender: z.boolean().catch(WHATSAPP_INICIAL.abrirAlEncender)
+      })
       .catch(WHATSAPP_INICIAL)
   })
 )

@@ -35,10 +35,17 @@ export const AYUDAS_PAGINA = `
 
 const LEER = `async (claves, desdes) => {
   const conLateral = Boolean(document.querySelector('#side, #pane-side'))
-  const nodoQr = document.querySelector('div[data-ref]')
   if (!conLateral) {
+    // After four renewals WhatsApp keeps the last code on screen but no longer accepts it.
+    if (document.querySelector('[data-testid="link_device_qr_expired_refresh_button"]')) {
+      return { estado: 'qr', qr: null, caducado: true }
+    }
+    const nodoQr = document.querySelector('div[data-ref]')
     if (nodoQr || document.querySelector('canvas[aria-label]')) {
-      return { estado: 'qr', qr: nodoQr ? nodoQr.getAttribute('data-ref') : null }
+      return { estado: 'qr', qr: nodoQr ? nodoQr.getAttribute('data-ref') : null, caducado: false }
+    }
+    if (document.querySelector('[data-testid="link_device_qr_help_link"]')) {
+      return { estado: 'qr', qr: null, caducado: false }
     }
     return { estado: 'cargando' }
   }
@@ -136,7 +143,11 @@ const MensajePagina = lazyZodSchema(() =>
 export const LecturaPagina = lazyZodSchema(() =>
   z.discriminatedUnion('estado', [
     z.object({ estado: z.literal('cargando') }),
-    z.object({ estado: z.literal('qr'), qr: z.string().max(4000).nullable() }),
+    z.object({
+      estado: z.literal('qr'),
+      qr: z.string().max(4000).nullable(),
+      caducado: z.boolean().catch(false)
+    }),
     z.object({ estado: z.literal('error'), error: z.string().max(1000) }),
     z.object({
       estado: z.literal('conectado'),

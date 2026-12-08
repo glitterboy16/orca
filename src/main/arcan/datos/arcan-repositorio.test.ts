@@ -82,4 +82,34 @@ describe('ArcanRepositorio', () => {
     expect(await repo.obtenerEmpresa(casaId)).toBeNull()
     expect((await repo.listarEmpresas(bovedaId)).map((e) => e.duenoNombre)).toEqual(['Nacho'])
   })
+
+  it('saves matching chats as contacts once, never twice for a chat someone already has', async () => {
+    const repo = new ArcanRepositorio(sqlEnMemoria())
+    await repo.prepararEsquema()
+    const { id: bovedaId } = await repo.crearBoveda('Cooperativa LZ')
+    await repo.guardarEmpresa(
+      entrada(bovedaId, 'El Bocadito', {
+        contactos: [
+          {
+            duenoId: null,
+            nombre: 'Nacho',
+            whatsappJid: '34600111222@s.whatsapp.net',
+            rol: 'dueno'
+          }
+        ]
+      })
+    )
+    const chats = [
+      { nombre: 'Nacho Cooperativa', jid: '34600111222@s.whatsapp.net' },
+      { nombre: 'Pepa Cooperativa', jid: '34600333444@s.whatsapp.net' },
+      { nombre: 'Cooperativa LZ', jid: '120363000000000000@g.us' }
+    ]
+    expect(await repo.anadirDuenos(chats)).toBe(2)
+    expect(await repo.anadirDuenos(chats)).toBe(0)
+    expect((await repo.listarDuenos()).map((d) => [d.nombre, d.whatsappJid])).toEqual([
+      ['Cooperativa LZ', '120363000000000000@g.us'],
+      ['Nacho', '34600111222@s.whatsapp.net'],
+      ['Pepa Cooperativa', '34600333444@s.whatsapp.net']
+    ])
+  })
 })

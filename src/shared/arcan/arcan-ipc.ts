@@ -55,6 +55,8 @@ export type ArcanMetodos = {
   'whatsapp.desconectar': { params: void; result: WhatsappEstado }
   'whatsapp.ventana': { params: { visible: boolean }; result: WhatsappEstado }
   'whatsapp.ajustes': { params: WhatsappAjustes; result: WhatsappEstado }
+  'whatsapp.renovarQr': { params: void; result: WhatsappEstado }
+  'whatsapp.repasar': { params: void; result: WhatsappEstado }
   /** The contact's latest `limite` messages, oldest first. */
   'whatsapp.mensajes': { params: { duenoId: string; limite: number }; result: MensajesPagina }
   'whatsapp.archivos': { params: { duenoIds: string[] }; result: Mensaje[] }
