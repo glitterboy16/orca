@@ -1,5 +1,12 @@
 import type React from 'react'
 import { cn } from '@/lib/class-names'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 
 export function Vidrio({
   titulo,
@@ -100,11 +107,41 @@ export function AreaTexto({
   return <textarea className={cn(CAMPO, 'min-h-24 py-2.5', className)} {...props} />
 }
 
+// Radix reserves the empty value for "nothing chosen", so "" options travel under this key.
+const NINGUNO = '__arcan-ninguno__'
+
+export type OpcionSelector = { valor: string; nombre: string }
+
+/** Arcan's dropdown: the app's own list, in the glass style via arcan-brand.css, not the system one. */
 export function Selector({
+  id,
+  value,
+  onValueChange,
+  opciones,
   className,
-  ...props
-}: React.SelectHTMLAttributes<HTMLSelectElement>): React.JSX.Element {
-  return <select className={cn(CAMPO, 'appearance-auto', className)} {...props} />
+  'aria-label': etiqueta
+}: {
+  id?: string
+  value: string
+  onValueChange: (valor: string) => void
+  opciones: readonly OpcionSelector[]
+  className?: string
+  'aria-label'?: string
+}): React.JSX.Element {
+  return (
+    <Select value={value || NINGUNO} onValueChange={(v) => onValueChange(v === NINGUNO ? '' : v)}>
+      <SelectTrigger id={id} aria-label={etiqueta} data-arcan="selector" className={className}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent position="popper" sideOffset={6} data-arcan="selector">
+        {opciones.map((o) => (
+          <SelectItem key={o.valor || NINGUNO} value={o.valor || NINGUNO} data-arcan="selector">
+            {o.nombre}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
 }
 
 export function Pastilla({

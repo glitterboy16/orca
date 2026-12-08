@@ -7,7 +7,9 @@ import { chatsQueCoinciden, palabrasDe } from './arcan-whatsapp-chats'
 
 // Lets the first capture after connecting settle before history loads queue behind it.
 const ESPERA_TRAS_CONECTAR = 60_000
-const COMPROBAR_CADA = 30 * 60_000
+// A failed review retries, spacing out, instead of waiting for tomorrow.
+const REINTENTO_MINIMO = 15 * 60_000
+const REINTENTO_MAXIMO = 4 * 3_600_000
 
 let vigilando = false
 
@@ -116,15 +118,36 @@ async function repasarSiToca(): Promise<void> {
   await repasar()
 }
 
-/** At start and every half hour, so a computer left on still gets one review per day. */
+/** Just past local midnight, so an idle computer wakes once a day rather than every half hour. */
+function hastaElCambioDeDia(ahora = Date.now()): number {
+  const manana = new Date(ahora)
+  manana.setHours(24, 1, 0, 0)
+  return manana.getTime() - ahora
+}
+
+/** On connect and at each day change, so a computer left on still gets one review per day. */
 export function vigilarRepaso(): void {
   if (vigilando) {
     return
   }
   vigilando = true
+  let reintento = REINTENTO_MINIMO
   const intentar = (): void => {
-    repasarSiToca().catch((error: unknown) => console.warn('[arcan] Daily review failed:', error))
+    repasarSiToca().then(
+      () => {
+        reintento = REINTENTO_MINIMO
+      },
+      (error: unknown) => {
+        console.warn('[arcan] Daily review failed:', error)
+        setTimeout(intentar, reintento).unref()
+        reintento = Math.min(reintento * 2, REINTENTO_MAXIMO)
+      }
+    )
+  }
+  const alCambiarElDia = (): void => {
+    intentar()
+    setTimeout(alCambiarElDia, hastaElCambioDeDia()).unref()
   }
   arcanWhatsapp.alConectar(() => setTimeout(intentar, ESPERA_TRAS_CONECTAR))
-  setInterval(intentar, COMPROBAR_CADA).unref()
+  setTimeout(alCambiarElDia, hastaElCambioDeDia()).unref()
 }

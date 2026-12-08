@@ -177,6 +177,11 @@ const nativeChatVisualsResource = {
   from: 'resources/native-chat-visuals',
   to: 'native-chat-visuals'
 }
+// Arcan's phone app: plain files served by its local web server from process.resourcesPath.
+const arcanMovilResource = {
+  from: 'resources/arcan-movil',
+  to: 'arcan-movil'
+}
 // SSH deploy resolves process.resourcesPath/relay; extraResources keeps bundles on real disk.
 const relayExtraResource = {
   from: 'out/relay',
@@ -234,6 +239,7 @@ const commonExtraResources = [
   skillFreshnessResources,
   ...agentBrowserSkillResources,
   nativeChatVisualsResource,
+  arcanMovilResource,
   emojiShortcodeDatasetResource
 ]
 // electron-builder replaces these defaults when `depends` is configured; retain

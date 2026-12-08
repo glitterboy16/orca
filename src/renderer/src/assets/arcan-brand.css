@@ -150,3 +150,58 @@ html:root {
   --split-divider-hover: oklch(72% 0.03 300);
   --tab-strip-divider: oklch(98% 0.01 300 / 0.16);
 }
+
+/* Arcan's dropdowns (SPEC §7): the shadcn select, matched to Arcan's fields through a data hook so the
+   primitive itself stays as upstream ships it. */
+[data-slot='select-trigger'][data-arcan='selector'] {
+  width: 100%;
+  min-height: 2.75rem;
+  height: auto;
+  border-radius: 10px;
+  border-color: var(--arcan-borde-fuerte);
+  background: color-mix(in oklch, var(--background) 55%, transparent);
+  box-shadow: none;
+  color: var(--foreground);
+  font-size: 0.875rem;
+}
+
+[data-slot='select-trigger'][data-arcan='selector']:hover {
+  background: var(--arcan-vidrio);
+}
+
+[data-slot='select-trigger'][data-arcan='selector']:focus-visible {
+  border-color: var(--arcan-acento);
+  box-shadow: none;
+}
+
+[data-slot='select-trigger'][data-arcan='selector'] svg {
+  color: var(--arcan-texto-3);
+}
+
+[data-slot='select-content'][data-arcan='selector'] {
+  padding: 2px;
+  border-radius: 12px;
+  border-color: var(--arcan-borde-fuerte);
+  background: color-mix(in oklch, var(--background) 90%, transparent);
+  box-shadow:
+    0 20px 44px -12px var(--arcan-sombra),
+    inset 0 1px 0 0 var(--arcan-brillo);
+}
+
+[data-slot='select-item'][data-arcan='selector'] {
+  min-height: 2.25rem;
+  border-radius: 8px;
+}
+
+[data-slot='select-item'][data-arcan='selector']:focus {
+  background: var(--arcan-vidrio-alto);
+  color: var(--foreground);
+}
+
+[data-slot='select-item'][data-arcan='selector'][data-state='checked'] {
+  font-weight: 500;
+}
+
+[data-slot='select-item'][data-arcan='selector'] [data-slot='select-item-indicator'] svg {
+  color: var(--arcan-acento);
+}

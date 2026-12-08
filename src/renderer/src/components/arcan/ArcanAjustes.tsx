@@ -4,6 +4,7 @@ import type { ArcanEstado } from '../../../../shared/arcan/arcan-tipos'
 import { llamar, mensajeDeError, useDatosArcan } from './arcan-cliente'
 import { useArcanNavegacion, type ArcanPantalla } from './arcan-navegacion'
 import { Boton, Campo, Entrada, TextoVacio, Vidrio, Volver } from './arcan-ui'
+import { ArcanAjustesMovil } from './ArcanAjustesMovil'
 import { ArcanAjustesWhatsapp } from './whatsapp/ArcanAjustesWhatsapp'
 
 export function ArcanAjustes({ volverA }: { volverA: ArcanPantalla }): React.JSX.Element {
@@ -17,6 +18,8 @@ export function ArcanAjustes({ volverA }: { volverA: ArcanPantalla }): React.JSX
         <h1 className="arcan-titulo text-[32px] leading-tight">Ajustes</h1>
 
         <ArcanAjustesWhatsapp />
+
+        <ArcanAjustesMovil />
 
         <Vidrio titulo="Datos">
           {error ? <TextoVacio>No he podido leer el estado: {error}</TextoVacio> : null}

@@ -21,6 +21,7 @@ import type {
   WhatsappSincronizado
 } from './arcan-whatsapp-tipos'
 import type { ElementoBiblioteca, ElementoEntrada } from './arcan-biblioteca-tipos'
+import type { MovilEstado, MovilPublicado } from './arcan-movil-tipos'
 
 export const ARCAN_INVOKE_CHANNEL = 'arcan:invoke'
 export const ARCAN_EVENT_CHANNEL = 'arcan:evento'
@@ -84,6 +85,13 @@ export type ArcanMetodos = {
   'biblioteca.imagen': { params: { id: string; empresaId: string }; result: string | null }
   /** Runs `claude -p` over the contact's messages since the last summary. */
   'resumenes.actualizar': { params: { duenoId: string }; result: ResumenDueno }
+  'movil.estado': { params: void; result: MovilEstado }
+  'movil.activar': { params: { activo: boolean }; result: MovilEstado }
+  /** Only a scrypt hash of the password is kept; new credentials sign every phone out. */
+  'movil.credenciales': { params: { usuario: string; clave: string }; result: MovilEstado }
+  'movil.quitarLlave': { params: { id: string }; result: MovilEstado }
+  /** Points Tailscale Serve (HTTPS, private network only) at the phone app. */
+  'movil.publicar': { params: void; result: MovilPublicado }
 }
 
 export type ArcanMetodo = keyof ArcanMetodos

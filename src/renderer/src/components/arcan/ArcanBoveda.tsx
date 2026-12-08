@@ -102,15 +102,12 @@ export function ArcanBoveda({ pantalla }: { pantalla: PantallaBoveda }): React.J
           <Selector
             aria-label="Filtrar por dueño"
             value={duenoFiltro}
-            onChange={(e) => setDuenoFiltro(e.target.value)}
-          >
-            <option value="">Todos los dueños</option>
-            {duenos.map(([id, nombre]) => (
-              <option key={id} value={id}>
-                {nombre}
-              </option>
-            ))}
-          </Selector>
+            onValueChange={setDuenoFiltro}
+            opciones={[
+              { valor: '', nombre: 'Todos los dueños' },
+              ...duenos.map(([id, nombre]) => ({ valor: id, nombre }))
+            ]}
+          />
         ) : null}
 
         {error ? <TextoVacio>No he podido leer las empresas: {error}</TextoVacio> : null}

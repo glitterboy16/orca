@@ -87,17 +87,14 @@ export function ArcanContactosCampos({
                 <Selector
                   id={`${id}-elegir`}
                   value={contacto.duenoId ?? ''}
-                  onChange={(e) => elegirDueno(contacto.clave, e.target.value)}
-                >
-                  <option value="">{i === 0 ? '+ Nuevo dueño' : '+ Nuevo contacto'}</option>
-                  {duenos
-                    .filter((d) => !ocupados.has(d.id))
-                    .map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.nombre}
-                      </option>
-                    ))}
-                </Selector>
+                  onValueChange={(valor) => elegirDueno(contacto.clave, valor)}
+                  opciones={[
+                    { valor: '', nombre: i === 0 ? '+ Nuevo dueño' : '+ Nuevo contacto' },
+                    ...duenos
+                      .filter((d) => !ocupados.has(d.id))
+                      .map((d) => ({ valor: d.id, nombre: d.nombre }))
+                  ]}
+                />
                 {i > 0 ? (
                   <Boton
                     variante="fantasma"
@@ -143,16 +140,16 @@ export function ArcanContactosCampos({
                 <Selector
                   id={`${id}-rol`}
                   value={contacto.rol}
-                  onChange={(e) =>
+                  onValueChange={(valor) =>
                     cambiar(contacto.clave, {
-                      rol:
-                        e.target.value === 'dueno' ? 'dueno' : ('encargado' satisfies ContactoRol)
+                      rol: valor === 'dueno' ? 'dueno' : ('encargado' satisfies ContactoRol)
                     })
                   }
-                >
-                  <option value="encargado">Encargado</option>
-                  <option value="dueno">Dueño</option>
-                </Selector>
+                  opciones={[
+                    { valor: 'encargado', nombre: 'Encargado' },
+                    { valor: 'dueno', nombre: 'Dueño' }
+                  ]}
+                />
               </Campo>
             ) : null}
           </div>

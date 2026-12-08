@@ -162,20 +162,15 @@ export function ArcanFormularioEmpresa({
               <Selector
                 id="arcan-empresa-estado"
                 value={borrador.estado}
-                onChange={(e) =>
+                onValueChange={(valor) =>
                   poner(
                     'estado',
-                    ESTADOS.find((x) => x.valor === e.target.value)?.valor ??
+                    ESTADOS.find((x) => x.valor === valor)?.valor ??
                       ('sin_empezar' satisfies EmpresaEstado)
                   )
                 }
-              >
-                {ESTADOS.map((x) => (
-                  <option key={x.valor} value={x.valor}>
-                    {x.nombre}
-                  </option>
-                ))}
-              </Selector>
+                opciones={ESTADOS}
+              />
             </Campo>
             <Campo
               etiqueta="Otros nombres del local"

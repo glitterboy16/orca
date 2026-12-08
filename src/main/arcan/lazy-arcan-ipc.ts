@@ -16,7 +16,8 @@ export function registerLazyArcanHandlers(): void {
   programarWhatsapp()
 }
 
-// Capture has to run even if Angel never opens Clientes, or temporary messages are lost.
+// Capture has to run even if Angel never opens Clientes, or temporary messages are lost; the phone app
+// has to answer without him opening it either.
 function programarWhatsapp(): void {
   void app.whenReady().then(() => {
     setTimeout(() => {
@@ -26,6 +27,9 @@ function programarWhatsapp(): void {
           await arcanWhatsapp.arrancarSiActivo()
         })
         .catch((error: unknown) => console.warn('[arcan] WhatsApp did not start:', error))
+      import('./movil/arcan-movil-ipc')
+        .then(({ arrancarMovilSiActivo }) => arrancarMovilSiActivo())
+        .catch((error: unknown) => console.warn('[arcan] phone app did not start:', error))
     }, RETRASO_WHATSAPP)
   })
 }

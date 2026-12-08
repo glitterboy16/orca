@@ -12,6 +12,7 @@ import type { IpcHandleRegistrar } from '../ipc/lazy-ipc-handle-group'
 import { arcanServicio, emitirEvento } from './arcan-servicio'
 import { MANEJADORES_BIBLIOTECA } from './biblioteca/arcan-biblioteca-ipc'
 import { olvidarEmpresaBiblioteca } from './biblioteca/arcan-biblioteca'
+import { MANEJADORES_MOVIL } from './movil/arcan-movil-ipc'
 import { arcanWhatsapp } from './whatsapp/arcan-whatsapp'
 import {
   bovedasConNuevos,
@@ -137,6 +138,7 @@ const MANEJADORES: Manejadores = {
   'redes.sesiones': (p) => arcanServicio.sesionesDeEmpresa(ConEmpresa.parse(p).empresaId),
   ...MANEJADORES_WHATSAPP,
   ...MANEJADORES_BIBLIOTECA,
+  ...MANEJADORES_MOVIL,
   'resumenes.obtener': async (p) =>
     (await resumenes()).obtenerResumenes(ConDuenos.parse(p).duenoIds),
   'resumenes.actualizar': async (p) =>
@@ -163,26 +165,31 @@ function esMetodo(valor: unknown): valor is ArcanMetodo {
   return typeof valor === 'string' && Object.hasOwn(MANEJADORES, valor)
 }
 
-export function registerArcanHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
-  ipc.handle(
-    ARCAN_INVOKE_CHANNEL,
-    async (_event, metodo: unknown, params: unknown): Promise<ArcanRespuesta<ArcanMetodo>> => {
-      if (!esMetodo(metodo)) {
-        return { ok: false, error: 'Arcan no reconoce esa operación.' }
-      }
-      try {
-        const valor = await MANEJADORES[metodo](params)
-        if (CAMBIAN_DATOS.has(metodo)) {
-          emitirEvento({ tipo: 'datos-cambiados' })
-        }
-        return { ok: true, valor }
-      } catch (error) {
-        if (error instanceof z.ZodError) {
-          return { ok: false, error: 'Faltan datos o no son válidos.' }
-        }
-        console.warn(`[arcan] ${metodo} failed:`, error)
-        return { ok: false, error: error instanceof Error ? error.message : String(error) }
-      }
+/** The desktop page and the phone app both come through here, so both get the same validation. */
+export async function invocarArcan(
+  metodo: unknown,
+  params: unknown
+): Promise<ArcanRespuesta<ArcanMetodo>> {
+  if (!esMetodo(metodo)) {
+    return { ok: false, error: 'Arcan no reconoce esa operación.' }
+  }
+  try {
+    const valor = await MANEJADORES[metodo](params)
+    if (CAMBIAN_DATOS.has(metodo)) {
+      emitirEvento({ tipo: 'datos-cambiados' })
     }
+    return { ok: true, valor }
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return { ok: false, error: 'Faltan datos o no son válidos.' }
+    }
+    console.warn(`[arcan] ${metodo} failed:`, error)
+    return { ok: false, error: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+export function registerArcanHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
+  ipc.handle(ARCAN_INVOKE_CHANNEL, (_event, metodo: unknown, params: unknown) =>
+    invocarArcan(metodo, params)
   )
 }
